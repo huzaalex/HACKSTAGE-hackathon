@@ -6,7 +6,7 @@ import { getCountry } from "./countries";
 import { assumptionsOf, getCampaign } from "./campaign";
 import { computeRecommendation } from "./simulation";
 import { listArtists } from "./music";
-import { listCreators } from "./creators";
+import { bestCreators } from "./creators";
 import { festivalBrief, generateStructured } from "./llm";
 
 const StrategySchema = z.object({
@@ -43,7 +43,7 @@ async function gatherInputs(code: string) {
     const o = projectOutcome(amount, country.cpa, a);
     return { name, weeklyBudget: amount, ...o, overRemainingWeeks: { budget: amount * budget.remainingWeeks, tourists: o.tourists * budget.remainingWeeks } };
   };
-  const creators = (await listCreators(country.code, { limit: 6 })).map((k) => ({
+  const creators = (await bestCreators(country.code, 6)).map((k) => ({
     creatorId: k.id,
     name: k.name,
     status: k.status,
