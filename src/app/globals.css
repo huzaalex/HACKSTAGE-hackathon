@@ -79,6 +79,12 @@
     transform: translateX(-50%);
   }
 }
+@keyframes hero-intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
 @keyframes flash-up {
   from {
     background-color: rgb(0 255 0 / 0.13);
@@ -227,6 +233,101 @@
       background: rgb(5 5 5 / 0.94);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+  }
+
+  /* ---------- hero intro (src/components/hero/HeroIntro.tsx) ---------- */
+  .hero-intro {
+    /* timeline, in ms */
+    --intro-comet: 1200; /* each comet's flight */
+    --intro-comet2-at: 700; /* second comet starts */
+    --intro-line-at: 1800; /* headline sweep starts */
+    --intro-line: 1000; /* whole sweep, shared by the rows */
+    --intro-reveal-at: 2700; /* the screen lights up */
+    --intro-reveal: 900;
+    /* look (the liquid trails take the hero title's FluidType colours, set in Hero.tsx) */
+    --intro-color: var(--color-acid); /* glow of the comet heads and the flash */
+    --intro-core: #eaffea; /* hot white core of the heads */
+    --intro-dim: 0.65; /* black over the hero as it lights up: brightness 0.35 */
+    --intro-flash: 0.4; /* peak of the light flash */
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow: hidden;
+    pointer-events: none; /* the hero's pointer trail keeps reacting underneath */
+    /* failsafe: never leave a black screen if the script does not run */
+    animation: hero-intro-failsafe 0.4s ease 8s forwards;
+  }
+  .hero-intro-layer {
+    position: absolute;
+    inset: 0;
+  }
+  .hero-intro [data-part="dim"] {
+    opacity: var(--intro-dim);
+  }
+  .hero-intro-flash {
+    opacity: 0;
+    background: radial-gradient(75% 60% at 50% 42%, color-mix(in srgb, var(--intro-core) 75%, var(--intro-color)), transparent 70%);
+  }
+  /* a comet head: a point at the element's origin, moved along the diagonal; the liquid trail follows it */
+  .hero-intro-comet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    will-change: transform, opacity; /* only while the intro exists */
+  }
+  .hero-intro-comet::after {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--intro-core);
+    box-shadow:
+      0 0 10px 3px var(--intro-core),
+      0 0 28px 10px var(--intro-color),
+      0 0 70px 24px color-mix(in srgb, var(--intro-color) 35%, transparent);
+  }
+  .hero-intro-skip {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 101;
+    padding: 9px 13px;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.45);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.55);
+    transition:
+      color 0.2s,
+      border-color 0.2s;
+    animation: hero-intro-failsafe 0.4s ease 8s forwards;
+  }
+  .hero-intro-skip:hover,
+  .hero-intro-skip:focus-visible {
+    color: #fff;
+    border-color: rgb(255 255 255 / 0.4);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-intro,
+    .hero-intro-skip {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* no scrolling while the intro runs; the gutter keeps the page width, so nothing shifts when it ends */
+    html:has(.hero-intro) {
+      overflow: hidden;
+      scrollbar-gutter: stable;
     }
   }
 
