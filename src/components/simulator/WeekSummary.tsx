@@ -140,7 +140,7 @@ export function WeekSummary() {
               <div>
                 <dt className="label">Revenue</dt>
                 <dd className="mt-1 text-[20px] font-semibold text-ink">{fmtEur(t.revenue)}</dd>
-                <dd className="text-[12px] text-ink-3">{fmtPct(t.targetProgress, 2)} of tourist target</dd>
+                <dd className="text-[12px] text-ink-3">{c ? fmtPct(t.cumTourists / c.target.tourists, 2) : "—"} of tourist target</dd>
               </div>
             </dl>
           )}

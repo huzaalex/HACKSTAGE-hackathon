@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { actions, getState, toast, useStore } from "@/lib/client/store";
 import { api, toApiError, type ApiError } from "@/lib/client/api";
 import type { CampaignPatch, CampaignState, DurationPreview } from "@/lib/client/types";
 import { useDebounced } from "@/lib/client/hooks";
-import { fmtDate, fmtEur, fmtPct } from "@/lib/client/format";
+import { fmtDate, fmtEur, fmtInt, fmtPct } from "@/lib/client/format";
+import { TOURIST_TARGET, clampTouristTarget } from "@/lib/domain/target";
 import { Button } from "@/components/common/Button";
 import { DateField, NumberField, RangeField, Segmented } from "@/components/common/Field";
 import { SourceTag } from "@/components/common/SourceTag";
@@ -154,6 +155,8 @@ export function CampaignSetup() {
       </div>
 
       <div className="flex flex-col gap-7 p-5 sm:p-6">
+        <TouristTargetField value={c.target.tourists} />
+
         <fieldset className="flex flex-col gap-4">
           <legend className="label mb-3 text-ink">Budget and calendar</legend>
           <Segmented
@@ -287,6 +290,87 @@ export function CampaignSetup() {
           {changed && <span className="label text-gold">Unsaved changes</span>}
         </div>
       </div>
+    </div>
+  );
+}
+
+const grouped = (digits: string) => (digits ? Number(digits).toLocaleString("en-GB") : "");
+
+/**
+ * Foreign visitors target. Digits only, shown with thousands separators, clamped to the allowed range and applied
+ * as you type (outside the Apply form). While typing the text stays as typed; on blur it shows the value in use.
+ */
+function TouristTargetField({ value }: { value: number }) {
+  const id = useId();
+  const focused = useRef(false);
+  const [text, setText] = useState(() => grouped(String(value)));
+  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
+  useEffect(() => {
+    if (!focused.current) setText(grouped(String(value)));
+  }, [value]);
+
+  const apply = (n: number) => {
+    const v = clampTouristTarget(n);
+    setNote(
+      n < TOURIST_TARGET.min
+        ? { text: `Minimum is ${fmtInt(TOURIST_TARGET.min)}. Using ${fmtInt(v)}.`, error: false }
+        : n > TOURIST_TARGET.max
+          ? { text: `Maximum is ${fmtInt(TOURIST_TARGET.max)}. Using ${fmtInt(v)}.`, error: false }
+          : null,
+    );
+    actions.setTouristTarget(v);
+  };
+
+  const onType = (el: HTMLInputElement) => {
+    const digitsBeforeCaret = el.value.slice(0, el.selectionStart ?? el.value.length).replace(/\D/g, "").length;
+    const digits = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9);
+    setText(grouped(digits));
+    // reformatting moves the caret to the end: put it back after the same digit
+    requestAnimationFrame(() => {
+      let i = 0;
+      for (let seen = 0; i < el.value.length && seen < digitsBeforeCaret; i++) if (/\d/.test(el.value[i])) seen++;
+      el.setSelectionRange(i, i);
+    });
+    if (!digits) return setNote({ text: "Enter a number. The last valid target stays in use.", error: true });
+    apply(Number(digits));
+  };
+
+  return (
+    <div className="rounded-[3px] border border-acid/35 bg-acid/[0.04] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor={id} className="label text-acid">
+          Foreign visitors target
+        </label>
+        <span className="text-[11.5px] text-ink-3">Applied as you type</span>
+      </div>
+      <input
+        id={id}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        className="num mt-2 h-14 w-full min-w-0 rounded-[3px] border border-line-2 bg-surface-2 px-4 text-[28px] font-semibold tracking-[-0.01em] text-ink outline-none transition-colors hover:border-line-3 focus:border-acid focus:bg-surface-3"
+        value={text}
+        aria-invalid={note?.error || undefined}
+        aria-describedby={`${id}-note`}
+        onFocus={() => (focused.current = true)}
+        onBlur={() => {
+          focused.current = false;
+          setText(grouped(String(value)));
+          if (note?.error) setNote(null); // the empty field was refilled with the target in use
+        }}
+        onChange={(e) => onType(e.target)}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          e.preventDefault();
+          const v = clampTouristTarget(value + (e.key === "ArrowUp" ? TOURIST_TARGET.step : -TOURIST_TARGET.step));
+          setText(grouped(String(v)));
+          apply(v);
+        }}
+      />
+      <p id={`${id}-note`} aria-live="polite" className={cn("mt-2 text-[12px] leading-snug", note ? (note.error ? "text-red" : "text-gold") : "text-ink-3")}>
+        {note?.text ??
+          `${fmtInt(TOURIST_TARGET.min)} to ${fmtInt(TOURIST_TARGET.max)}, step ${fmtInt(TOURIST_TARGET.step)} (arrow keys). Sets the progress, the weekly pace and the budget the target needs.`}
+      </p>
     </div>
   );
 }

@@ -32,18 +32,6 @@ export function OverviewSection() {
       id="overview"
       index="01"
       kicker="Campaign overview"
-      title={
-        <>
-          Road to <span className="text-acid">{c ? fmtInt(c.target.tourists) : "…"}</span>
-        </>
-      }
-      lede={
-        <>
-          One target, {c ? c.calendar.totalWeeks : "…"} weeks, one budget split across the international markets. Tourists, acquisitions and
-          revenue below are <strong className="font-semibold text-ink">simulated estimates</strong> from fixed CPAs and editable assumptions,
-          not verified attendance.
-        </>
-      }
     >
       {campaign.error && !c && <ErrorState error={campaign.error} onRetry={() => void actions.refresh()} title="The campaign could not be loaded" />}
       {!c && !campaign.error && (

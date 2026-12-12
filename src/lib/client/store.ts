@@ -214,7 +214,7 @@ function refreshCore(): Promise<void> {
  */
 async function doRefresh() {
   {
-    const campaign = await load("campaign", api.campaign);
+    const campaign = await load("campaign", () => api.campaign().then(keepUnsavedTarget));
     await load("ranking", api.ranking);
     const week = campaign?.calendar.currentWeek ?? 0;
     await Promise.all([
@@ -242,7 +242,38 @@ function hasConfirmedForNext() {
 
 // ---------- actions ----------
 
+let targetSave: ReturnType<typeof setTimeout> | undefined;
+// a target typed but not yet stored: a refresh already in flight must not put the older server value back
+let unsavedTarget: number | null = null;
+function keepUnsavedTarget(c: CampaignState): CampaignState {
+  return unsavedTarget === null ? c : { ...c, target: { ...c.target, tourists: unsavedTarget } };
+}
+
 export const actions = {
+  /**
+   * Foreign visitors target. campaign.target.tourists stays the one value every view reads: it updates at once,
+   * and the backend (which stores it and derives targetProgress from it) is told after a short pause in typing.
+   */
+  setTouristTarget(tourists: number) {
+    const c = state.campaign.data;
+    if (!c || c.target.tourists === tourists) return;
+    unsavedTarget = tourists;
+    set({ campaign: { ...state.campaign, data: keepUnsavedTarget(c) } });
+    clearTimeout(targetSave);
+    targetSave = setTimeout(() => {
+      api
+        .patchCampaign({ touristTarget: tourists })
+        .then(() => {
+          if (unsavedTarget === tourists) unsavedTarget = null;
+          return refreshCore();
+        })
+        .catch((e) => {
+          if (unsavedTarget === tourists) unsavedTarget = null;
+          toast({ tone: "error", title: "Target not saved", body: toApiError(e).message });
+          return refreshCore(); // show the stored value again
+        });
+    }, 400);
+  },
   async boot() {
     if (state.booted) return;
     set({ booted: true });
@@ -403,7 +434,7 @@ export const actions = {
     if (state.sim.busy) return null;
     setSim({ busy: "config" });
     try {
-      const data = await api.patchCampaign(patch);
+      const data = keepUnsavedTarget(await api.patchCampaign(patch));
       set({ campaign: { data, error: null, loading: false } });
       await refreshCore();
       return null;

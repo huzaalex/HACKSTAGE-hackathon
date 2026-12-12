@@ -12,7 +12,6 @@ export function Ticker() {
   const items = useMemo(() => {
     if (!c) return [];
     const base = [
-      `Road to ${fmtInt(c.target.tourists)}`,
       `${markets.length || "—"} markets`,
       `${fmtEurCompact(c.budget.totalBudget)} budget`,
       `Week ${pad2(c.calendar.currentWeek)} of ${pad2(c.calendar.totalWeeks)}`,

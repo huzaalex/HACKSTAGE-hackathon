@@ -7,13 +7,13 @@ import { round2, syncBudget, weekBudget } from "../domain/budget";
 import { normalizeWeights, weightsFromPercent, type FactorWeights } from "../domain/scoring";
 import type { PerfWeights } from "../domain/ranking";
 import type { Assumptions } from "../domain/outcomes";
+import { TOURIST_TARGET } from "../domain/target";
 
-export const TOURIST_TARGET = 150_000;
 export const DEFAULT_TOTAL_BUDGET = 500_000;
 
 export async function getCampaign(): Promise<Campaign> {
   const c = await prisma.campaign.findFirst({ where: { active: true }, orderBy: { createdAt: "desc" } });
-  return c ?? prisma.campaign.create({ data: { name: "Road to 150K", endDate: toUtcDate(CAMPAIGN_END), totalBudget: DEFAULT_TOTAL_BUDGET } });
+  return c ?? prisma.campaign.create({ data: { name: "Stream Snipe", endDate: toUtcDate(CAMPAIGN_END), totalBudget: DEFAULT_TOTAL_BUDGET } });
 }
 
 /** Latest non-archived run, without creating one. */
@@ -79,7 +79,7 @@ export async function campaignState() {
     calendar: { ...cal, currentWeek: run?.currentWeek ?? 0 },
     budget: budgetState(c, run, spent),
     run: run && { id: run.id, seed: run.seed, currentWeek: run.currentWeek, status: run.status },
-    target: { tourists: TOURIST_TARGET, deadline: CAMPAIGN_END },
+    target: { tourists: c.touristTarget, deadline: CAMPAIGN_END },
   };
 }
 
@@ -94,6 +94,7 @@ export const campaignPatch = z
     endDate: z.string(),
     totalBudget: z.number().nonnegative(),
     weeklyBudget: z.number().nonnegative(),
+    touristTarget: z.number().int().min(TOURIST_TARGET.min).max(TOURIST_TARGET.max),
     strategicWeightStart: frac,
     strategicWeightEnd: frac,
     perfAcquisitionsWeight: z.number().nonnegative(),

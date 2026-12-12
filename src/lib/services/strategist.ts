@@ -3,11 +3,11 @@ import { prisma, json } from "../db";
 import { floor2 } from "../domain/budget";
 import { projectOutcome } from "../domain/outcomes";
 import { getCountry } from "./countries";
-import { assumptionsOf } from "./campaign";
+import { assumptionsOf, getCampaign } from "./campaign";
 import { computeRecommendation } from "./simulation";
 import { listArtists } from "./music";
 import { listCreators } from "./creators";
-import { FESTIVAL_BRIEF, generateStructured } from "./llm";
+import { festivalBrief, generateStructured } from "./llm";
 
 const StrategySchema = z.object({
   opportunityOverview: z.string(),
@@ -88,7 +88,7 @@ export async function generateStrategy(input: z.infer<typeof strategyInput>) {
       "prices, dates or artist names. Every record carries a provenance status; when a recommendation relies on SIMULATED or " +
       "AI_ESTIMATED data, say so in dataCaveats. Budget numbers are already calculated: comment on them, do not change them.",
     prompt: [
-      `Festival facts:\n${FESTIVAL_BRIEF}`,
+      `Festival facts:\n${festivalBrief((await getCampaign()).touristTarget)}`,
       `Country data (JSON):\n${JSON.stringify(inputs, null, 2)}`,
       `Write slogans, social copy and outreach messages in the local language (ISO "${inputs.country.language}").`,
       `Write every explanation, overview, commentary, risk and action in ${explain}.`,

@@ -83,7 +83,7 @@ Strategic factor weights in **percent**, which must sum to 100 (±0.5). They are
   budget: { totalBudget, weeklyBudget, spent, remaining, remainingWeeks, remainingDays,
             nextWeek: { week, startDate, endDate, days, budget } | null, status },
   run: { id, seed, currentWeek, status },
-  target: { tourists: 150000, deadline: "2027-09-05" }
+  target: { tourists, deadline: "2027-09-05" }   // tourists = campaign.touristTarget (editable)
 }
 ```
 `startDateIsDefault: true` means the start date is today's date, read at runtime.
@@ -95,6 +95,7 @@ Any subset of the editable fields. Returns the same shape as `GET /campaign`.
 - `endDate` defaults to `2027-09-05`. Changing the duration alone keeps `totalBudget` and recalculates the weekly budget.
 - `totalBudget` cannot drop below the money already spent.
 - `seed` applies to the next reset.
+- `touristTarget`: integer foreign visitors target, 10000 to 500000 (default 150000). Drives `target.tourists` and every `targetProgress`.
 
 ### `GET /campaign/duration?startDate=&endDate=&totalBudget=|weeklyBudget=`
 Pure preview, nothing stored. Returns `calendar` fields plus `budget: { totalBudget, weeklyBudget } | null`.

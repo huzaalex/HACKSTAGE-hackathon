@@ -8,9 +8,9 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "sw
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Stream-Snipe · Road to 150K",
+  title: "Stream Snipe",
   description:
-    "International marketing intelligence for Nibiru and Beach, Please!: market ranking, budget allocation, music and creator intelligence, and a week-by-week campaign simulator.",
+    "Marketing intelligence for Nibiru and Beach, Please!: market ranking, budget allocation, music and creator intelligence, and a week-by-week campaign simulator.",
 };
 
 export const viewport: Viewport = {

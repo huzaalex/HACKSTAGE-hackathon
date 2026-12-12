@@ -4,12 +4,13 @@ import { toJSONSchema as zodToJsonSchema, type z } from "zod";
 import { AppError } from "../errors";
 
 /** Festival facts given to the model. USER_PROVIDED: edit here, the model is told not to add facts. */
-export const FESTIVAL_BRIEF = [
-  "Beach, Please! is a large hip-hop / trap / rap music festival on the Romanian Black Sea coast (Costinești, Romania).",
-  "Nibiru and Beach, Please! marketing teams run this international campaign.",
-  "Goal: 150,000 international tourists by 5 September 2027.",
-  "Do not state festival dates, ticket prices, line-up names or creator fees: they are not provided.",
-].join("\n");
+export const festivalBrief = (touristTarget: number) =>
+  [
+    "Beach, Please! is a large hip-hop / trap / rap music festival on the Romanian Black Sea coast (Costinești, Romania).",
+    "Nibiru and Beach, Please! marketing teams run this international campaign.",
+    `Goal: ${touristTarget.toLocaleString("en-GB")} international tourists by 5 September 2027.`,
+    "Do not state festival dates, ticket prices, line-up names or creator fees: they are not provided.",
+  ].join("\n");
 
 // models that accept server-side refusal fallbacks ("default" routes by refusal category)
 const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-fable-5-2", "claude-fable-5-1", "claude-sonnet-5-5"]);
