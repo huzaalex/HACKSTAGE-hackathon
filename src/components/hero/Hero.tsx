@@ -5,11 +5,12 @@
  * and the page only passes it plain values. Swap this folder for the final hero without touching anything else.
  * See ./README.md for the contract.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowDown } from "lucide-react";
 import { FluidType } from "@/components/ui/fluid-type";
 import { LiquidGlassButton } from "@/components/ui/apple-tahoe-liquid-glass-button";
+import { HeroIntro, STACKED_QUERY } from "./HeroIntro";
 
 export interface HeroProps {
   /** Target date as YYYY-MM-DD. */
@@ -22,6 +23,9 @@ export interface HeroProps {
   /** Background photo (public path). Defaults to the night-vision crowd. */
   image?: string;
 }
+
+// the title's liquid glass, shared with the intro's comet and line trails
+const FLUID_LOOK = { colors: ["#03260c", "#00ff00", "#3b0846", "#e24cf8"], aberration: 60 };
 
 const formatDate = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
@@ -39,9 +43,10 @@ export function Hero({
   const [webgl, setWebgl] = useState<boolean | null>(null);
   // FluidType fits one line to the width, so narrow screens get the title on two lines instead.
   const [stacked, setStacked] = useState(false);
+  const titleBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setWebgl(!!document.createElement("canvas").getContext("webgl2"));
-    const mq = matchMedia("(max-width: 639px)");
+    const mq = matchMedia(STACKED_QUERY);
     const on = () => setStacked(mq.matches);
     on();
     mq.addEventListener("change", on);
@@ -49,6 +54,7 @@ export function Hero({
   }, []);
 
   return (
+    <>
     <section
       aria-label={`Stream Snipe: international tourists by ${formatDate(deadline)}`}
       className="relative isolate flex min-h-[640px] flex-col overflow-hidden bg-night h-[100svh] max-h-[1080px]"
@@ -70,15 +76,14 @@ export function Hero({
       <div aria-hidden className="grain pointer-events-none absolute inset-0 -z-10" />
 
       <div className="relative mx-auto flex w-full max-w-[1520px] flex-1 flex-col items-center justify-center px-5 pt-28 pb-10 text-center sm:px-8 md:pt-32 lg:px-12">
-        <div className="relative h-[clamp(220px,22vw,360px)] w-full">
+        <div ref={titleBox} className="relative h-[clamp(220px,22vw,360px)] w-full">
           {webgl !== false && (
             <FluidType
               lines={stacked ? ["Stream", "Snipe"] : ["Stream Snipe"]}
               className="font-display absolute inset-0"
-              colors={["#03260c", "#00ff00", "#3b0846", "#e24cf8"]}
+              {...FLUID_LOOK}
               outline="rgba(255,255,255,0.78)"
               spill={0.12}
-              aberration={60}
             />
           )}
           {webgl === false && (
@@ -118,6 +123,9 @@ export function Hero({
         </div>
       </div>
     </section>
+    {/* outside the section: its `isolate` would keep the overlay under the navbar */}
+    <HeroIntro title={titleBox} look={FLUID_LOOK} />
+    </>
   );
 }
 

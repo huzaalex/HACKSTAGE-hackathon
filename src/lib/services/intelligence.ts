@@ -4,7 +4,7 @@ import { getCountry } from "./countries";
 import { factorWeightsOf, getCampaign } from "./campaign";
 import { getAllocations, liveRanking, performance } from "./simulation";
 import { listArtists } from "./music";
-import { listCreators } from "./creators";
+import { bestCreators } from "./creators";
 import { latestStrategies } from "./strategist";
 
 /** Everything known about one market, each part carrying its provenance status. */
@@ -18,7 +18,7 @@ export async function countryIntelligence(code: string) {
     listArtists({ country: country.code, view: "top" }),
     listArtists({ country: country.code, view: "rising" }),
     listArtists({ country: country.code, view: "booking", limit: 5 }),
-    listCreators(country.code, { limit: 10 }),
+    bestCreators(country.code, 10),
     latestStrategies(country.code, 1),
     prisma.dataSource.findMany(),
   ]);

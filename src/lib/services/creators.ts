@@ -345,6 +345,12 @@ const shapeCreator = (c: Creator & { country: { code: string } }) => ({
   countryInferred: c.countryEvidence !== "API_COUNTRY",
 });
 
+/** Real (VERIFIED_API) creators of a market when discovery found any, else the SIMULATED demo set. */
+export async function bestCreators(code: string, limit: number) {
+  const real = await listCreators(code, { status: "VERIFIED_API", limit });
+  return real.length ? real : listCreators(code, { limit });
+}
+
 export async function listCreators(code?: string, opts: { status?: string; ids?: string[]; limit?: number } = {}) {
   const rows = await prisma.creator.findMany({
     where: {

@@ -14,8 +14,6 @@ import { WeeklyColumns, type WeekPoint } from "./WeeklyColumns";
 import { PaceChart } from "./PaceChart";
 import { MarketBars, type MarketTotals } from "./MarketBars";
 import { ShareComparison, type ShareRow } from "./ShareComparison";
-import { CpaDumbbell } from "./CpaDumbbell";
-import { StrategyScatter } from "./StrategyScatter";
 import { Movers, type MoverRow } from "./Movers";
 
 const WINDOW = 4;
@@ -55,12 +53,6 @@ export function AnalyticsSection() {
       };
     return { planned: false, shares: [] };
   }, [totals, rec]);
-
-  const cpa = useMemo(() => markets.map((m) => ({ code: m.code, name: m.name, reference: m.cpa, realized: m.live.components.performance.realizedCpa })), [markets]);
-  const scatter = useMemo(
-    () => markets.map((m) => ({ code: m.code, name: m.name, strategic: m.live.components.strategic.normalized, performance: m.performanceScore, rank: m.rank })),
-    [markets],
-  );
 
   const movers = useMemo(() => {
     const ranks = history.data?.ranks ?? [];
@@ -137,8 +129,6 @@ export function AnalyticsSection() {
         <WeeklyColumns data={weekly} scope={focusName ?? "all markets"} dim={dim} />
         <MarketBars data={totals} focus={focus} onFocus={toggleFocus} dim={dim} />
         <ShareComparison data={shares} planned={planned} dim={dim} />
-        <CpaDumbbell data={cpa} dim={dim} />
-        <StrategyScatter data={scatter} focus={focus} onFocus={toggleFocus} dim={dim} />
       </div>
       <div className="mt-6">
         <Movers top={top} rising={movers.rising} falling={movers.falling} window={movers.window} onFocus={toggleFocus} />

@@ -46,6 +46,15 @@ async function generateGemini<T extends z.ZodType>(opts: GenOpts<T>): Promise<{ 
         contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
         generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, maxOutputTokens: 16000 },
       }),
+      // a strategy normally takes ~1.5 min; without a limit a stalled call hangs 5 min, then fails as a bare 500
+      signal: AbortSignal.timeout(180_000),
+    }).catch((e: unknown) => {
+      const timedOut = e instanceof Error && e.name === "TimeoutError";
+      throw new AppError(
+        timedOut ? "The AI provider did not answer in 3 minutes; try again" : "Could not reach the AI provider; check the connection and try again",
+        timedOut ? "LLM_TIMEOUT" : "LLM_UNREACHABLE",
+        504,
+      );
     });
   // 503 = model overloaded, usually transient: retry twice with backoff
   let res = await call();
