@@ -56,6 +56,8 @@ model Campaign {
   startDate              DateTime? // null = today's date at runtime
   endDate                DateTime
   totalBudget            Float
+  // foreign visitors target (editable; bounds in src/lib/domain/target.ts)
+  touristTarget          Int      @default(150000)
   // strategic factor weights (normalized to sum 1 before use)
   potentialWeight        Float    @default(0.4)
   accessibilityWeight    Float    @default(0.3)

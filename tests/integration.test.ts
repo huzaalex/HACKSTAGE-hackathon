@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { importCountriesCsv, updateCountry } from "@/lib/services/countries";
-import { campaignState, getCampaign, updateCampaign, updateFactorWeights } from "@/lib/services/campaign";
+import { campaignPatch, campaignState, getCampaign, updateCampaign, updateFactorWeights } from "@/lib/services/campaign";
+import { clampTouristTarget } from "@/lib/domain/target";
 import { importArtists, listArtists, musicMarkets } from "@/lib/services/music";
 import { discoverCreators, loadSimulatedCreators } from "@/lib/services/creators";
 import {
@@ -47,6 +48,14 @@ describe("campaign setup", () => {
     const w = await updateCampaign({ weeklyBudget: 10_000 });
     expect(w.campaign.totalBudget).toBeCloseTo(10_000 * 248 / 7, 1);
     await updateCampaign({ totalBudget: 248_000 });
+  });
+  it("keeps the foreign visitors target on the campaign, within bounds", async () => {
+    expect((await campaignState()).target.tourists).toBe(150_000);
+    expect((await updateCampaign({ touristTarget: 10_000 })).target.tourists).toBe(10_000);
+    expect((await performance({})).target).toBe(10_000);
+    for (const bad of [9_999, 500_001, 150_000.5]) expect(() => campaignPatch.parse({ touristTarget: bad })).toThrow();
+    expect([clampTouristTarget(5), clampTouristTarget(600_000), clampTouristTarget(42_000)]).toEqual([10_000, 500_000, 42_000]);
+    await updateCampaign({ touristTarget: 150_000 });
   });
   it("initial ranking is reproducible from strategic scores", async () => {
     const a = await liveRanking();

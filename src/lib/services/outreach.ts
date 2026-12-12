@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma, json } from "../db";
-import { FESTIVAL_BRIEF, generateStructured, llmConfigured } from "./llm";
+import { festivalBrief, generateStructured, llmConfigured } from "./llm";
+import { getCampaign } from "./campaign";
 import { getCreator } from "./creators";
 
 export const OUTREACH_VARIANTS = ["short", "detailed", "casual"] as const;
@@ -50,7 +51,7 @@ export async function generateOutreach(creatorId: string, variant: OutreachVaria
         "Sound like a real person who watched their content: specific, warm, plain. Avoid generic AI phrasing, " +
         "superlatives, emoji walls and clichés like 'I hope this message finds you well'. Never invent facts, numbers, fees or dates.",
       prompt: [
-        `Festival facts:\n${FESTIVAL_BRIEF}`,
+        `Festival facts:\n${festivalBrief((await getCampaign()).touristTarget)}`,
         `Creator (${c.status === "SIMULATED" ? "SIMULATED demo profile" : "public YouTube data"}):`,
         `- Channel: ${c.name}${c.handle ? ` (${c.handle})` : ""}`,
         `- Market: ${c.country.name}; channel language: ${language}`,

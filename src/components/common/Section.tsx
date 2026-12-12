@@ -17,26 +17,30 @@ export function Section({
   id: string;
   index: string;
   kicker: string;
-  title: React.ReactNode;
+  /** Without a title the kicker becomes the section heading, so the heading outline stays intact. */
+  title?: React.ReactNode;
   lede?: React.ReactNode;
   actions?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
+  const Kicker = title ? "p" : "h2";
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={cn("section-anchor relative border-t border-line", className)}>
       <div className="mx-auto w-full max-w-[1520px] px-5 py-16 sm:px-8 md:py-20 lg:px-12">
         <Reveal>
           <header className="mb-10 grid gap-6 md:mb-12 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
-              <p className="kicker flex items-center gap-3">
+              <Kicker id={title ? undefined : `${id}-title`} className="kicker flex items-center gap-3">
                 <span className="text-acid">{index}</span>
                 <span aria-hidden className="h-px w-8 bg-line-3" />
                 {kicker}
-              </p>
-              <h2 id={`${id}-title`} className="display mt-4 text-[clamp(40px,5.4vw,76px)]">
-                {title}
-              </h2>
+              </Kicker>
+              {title && (
+                <h2 id={`${id}-title`} className="display mt-4 text-[clamp(40px,5.4vw,76px)]">
+                  {title}
+                </h2>
+              )}
               {lede && <div className="mt-4 max-w-[68ch] text-[15px] leading-relaxed text-ink-2">{lede}</div>}
             </div>
             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

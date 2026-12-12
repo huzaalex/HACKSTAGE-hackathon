@@ -39,7 +39,7 @@ export function PaceChart({
     <ChartFrame
       title={
         last.week > 0
-          ? `${fmtInt(last.cumTourists)} tourists by week ${pad2(last.week)}: ${fmtPct(share, 0)} of the pace 150K needs`
+          ? `${fmtInt(last.cumTourists)} tourists by week ${pad2(last.week)}: ${fmtPct(share, 0)} of the pace ${fmtInt(target)} needs`
           : "Tourists against the pace the target needs"
       }
       subtitle={`Cumulative simulated tourists vs a straight line to ${fmtInt(target)} by week ${totalWeeks}`}

@@ -11,7 +11,6 @@ import { projectOutcome } from "../domain/outcomes";
 import { simulateWeek } from "../domain/simulation";
 import { listCountries } from "./countries";
 import {
-  TOURIST_TARGET,
   assumptionsOf,
   budgetState,
   calendarOf,
@@ -417,7 +416,7 @@ export async function advanceWeek() {
     campaignComplete: week === cal.totalWeeks,
     warnings,
     status: "SIMULATED",
-    totals: { ...totals, targetProgress: totals.cumTourists / TOURIST_TARGET },
+    totals: { ...totals, targetProgress: totals.cumTourists / c.touristTarget },
     performance: results.map((r) => ({ country: { code: byId.get(r.countryId)!.code, name: byId.get(r.countryId)!.name }, ...r })),
     ranking: rows.map(decorate(countries, c)),
   };
@@ -435,7 +434,7 @@ export async function resetSimulation(seed?: number) {
 // ---------- performance ----------
 
 export async function performance(filter: { week?: number; country?: string }) {
-  const { run } = await context();
+  const { c, run } = await context();
   const rows = await prisma.weekPerformance.findMany({
     where: {
       runId: run.id,
@@ -456,12 +455,12 @@ export async function performance(filter: { week?: number; country?: string }) {
     w.cumRevenue += r.cumRevenue;
     weekly.set(r.week, w);
   }
-  const series = [...weekly.values()].map((w) => ({ ...w, targetProgress: w.cumTourists / TOURIST_TARGET }));
+  const series = [...weekly.values()].map((w) => ({ ...w, targetProgress: w.cumTourists / c.touristTarget }));
   return {
     runId: run.id,
     currentWeek: run.currentWeek,
     status: "SIMULATED",
-    target: TOURIST_TARGET,
+    target: c.touristTarget,
     weekly: series,
     rows: rows.map(({ country, ...r }) => ({ country: { code: country.code, name: country.name }, ...r })),
   };

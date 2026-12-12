@@ -1,4 +1,4 @@
-# Stream Snipe: Road to 150K (backend)
+# Stream Snipe (backend)
 
 Marketing intelligence backend for Nibiru and Beach, Please!: market ranking, budget allocation, a week-by-week campaign simulation, music and creator intelligence, and Claude-written campaign strategies.
 

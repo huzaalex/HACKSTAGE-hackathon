@@ -172,7 +172,7 @@ export function SettingsSection() {
           {c ? (
             <>
               <dl>
-                <Row label="Tourist target" value={fmtInt(c.target.tourists)} fixed note="From the brief" />
+                <Row label="Foreign visitors target" value={fmtInt(c.target.tourists)} note="Edit in Campaign setup" />
                 <Row label="Deadline" value={fmtDate(c.target.deadline)} fixed note="Festival date" />
                 <Row label="Campaign" value={`${fmtDate(c.calendar.startDate)} → ${fmtDate(c.calendar.endDate)}`} note={`${c.calendar.totalWeeks} weeks${c.calendar.currentWeek > 0 ? " · start frozen" : ""}`} />
                 <Row label="Total budget" value={fmtEur(c.budget.totalBudget)} note={`${fmtEur(c.budget.weeklyBudget, 2)} / full week`} />
