@@ -2,8 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Artist } from "@prisma/client";
 import { prisma } from "../db";
-import { AppError } from "../errors";
-import { HIPHOP_GENRES, analyzeArtists, parseArtistsCsv, parseHistoryCsv, trendOf } from "../domain/artists";
+import { AppError, notFound } from "../errors";
+import { HIPHOP_GENRES, analyzeArtists, parseArtistsCsv, parseHistoryCsv, parseLineupCsv, trendOf } from "../domain/artists";
+import { marketMetrics } from "../domain/market-metrics";
 import { DATA_DIR } from "./countries";
 
 export const ARTISTS_FILE = path.join(DATA_DIR, "artists.csv");
@@ -43,6 +44,7 @@ export async function importArtists(input: { artistsCsv?: string; historyCsv?: s
         data: {
           countryId: idByCode.get(r.country_code)!,
           name: r.artist_name,
+          origin: r.origin_country ?? null,
           genre: r.genre,
           currentRank: r.current_rank,
           previousRank: r.previous_rank ?? null,
@@ -52,7 +54,7 @@ export async function importArtists(input: { artistsCsv?: string; historyCsv?: s
           festivalFitScore: r.festivalFit.score,
           sourceKey,
           status: r.data_status,
-          history: { create: r.history.map((x) => ({ weekStart: new Date(`${x.week_start}T00:00:00Z`), rank: x.rank, status: x.data_status })) },
+          history: { create: r.history.map((x) => ({ weekStart: new Date(`${x.week_start}T00:00:00Z`), rank: x.rank, streams: x.streams ?? null, status: x.data_status })) },
         },
       });
     }
@@ -66,13 +68,47 @@ export async function importArtists(input: { artistsCsv?: string; historyCsv?: s
   return { imported: analyzed.length, countries: codes, historyRows: h.rows.length, errors };
 }
 
-export const ARTIST_VIEWS = ["all", "top", "rising", "declining", "hiphop", "booking"] as const;
+export const LINEUP_FILE = path.join(DATA_DIR, "festival_lineup.csv");
+
+/** The five market metrics + annual top artists, from the stored charts and data/festival_lineup.csv. */
+export async function musicMarkets(country?: string) {
+  const lineup = existsSync(LINEUP_FILE) ? parseLineupCsv(readFileSync(LINEUP_FILE, "utf8")) : { rows: [], errors: ["data/festival_lineup.csv not found"] };
+  const artists = await prisma.artist.findMany({
+    include: { country: { select: { code: true } }, history: { orderBy: { weekStart: "asc" }, select: { rank: true, streams: true } } },
+  });
+  const runs = artists.map((a) => ({
+    country: a.country.code,
+    artist: a.name,
+    origin: a.origin,
+    genre: a.genre,
+    // no history = one week at the current rank
+    weeks: a.history.length ? a.history : [{ rank: a.currentRank, streams: null }],
+  }));
+  const { countries, crossCountryArtists } = marketMetrics(runs, lineup.rows.map((l) => ({ name: l.artist_name })));
+  const code = country?.toUpperCase();
+  if (code && !countries.some((c) => c.country === code)) throw notFound(`Chart data for ${code}`);
+  const chartStatuses = [...new Set(artists.map((a) => a.status))];
+  const lineupStatuses = [...new Set(lineup.rows.map((l) => l.data_status))];
+  return {
+    status: "CALCULATED",
+    dataStatuses: { charts: chartStatuses, lineup: lineupStatuses },
+    note:
+      "Metrics are CALCULATED from the stored charts. Demo charts and the demo line-up are SIMULATED: replace data/festival_lineup.csv with the real line-up.",
+    lineupErrors: lineup.errors,
+    countries: code ? countries.filter((c) => c.country === code) : countries,
+    crossCountryArtists: code ? crossCountryArtists.filter((a) => a.markets.includes(code)) : crossCountryArtists,
+  };
+}
+
+export const ARTIST_VIEWS =["all", "top", "rising", "declining", "hiphop", "booking"] as const;
 export type ArtistView = (typeof ARTIST_VIEWS)[number];
 
 const shape = (a: Artist & { country: { code: string }; history?: { weekStart: Date; rank: number }[] }) => ({
   id: a.id,
   country: a.country.code,
   name: a.name,
+  origin: a.origin,
+  isLocal: a.origin ? a.origin === a.country.code : null,
   genre: a.genre,
   currentRank: a.currentRank,
   previousRank: a.previousRank,

@@ -77,6 +77,7 @@ const int = z.coerce.number().int().positive();
 const artistRow = z.object({
   country_code: z.string().trim().toUpperCase().length(2),
   artist_name: z.string().trim().min(1),
+  origin_country: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().trim().toUpperCase().length(2).optional()),
   genre: z.string().trim().toLowerCase().min(1),
   current_rank: int,
   previous_rank: z.preprocess((v) => (v === "" || v == null ? undefined : v), int.optional()),
@@ -90,6 +91,14 @@ const historyRow = z.object({
   artist_name: z.string().trim().min(1),
   week_start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   rank: int,
+  streams: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().nonnegative().optional()),
+  data_status: status,
+});
+const lineupRow = z.object({
+  artist_name: z.string().trim().min(1),
+  origin_country: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().trim().toUpperCase().length(2).optional()),
+  genre: z.string().trim().toLowerCase().optional(),
+  billing: z.string().trim().optional(),
   data_status: status,
 });
 
@@ -113,6 +122,7 @@ function parseCsv<T>(text: string, required: readonly string[], schema: z.ZodTyp
 
 export const parseArtistsCsv = (text: string) => parseCsv(text, ARTIST_COLUMNS, artistRow);
 export const parseHistoryCsv = (text: string) => parseCsv(text, HISTORY_COLUMNS, historyRow);
+export const parseLineupCsv = (text: string) => parseCsv(text, ["artist_name", "data_status"], lineupRow);
 
 /** Joins rows with their history and computes momentum + festival fit. */
 export function analyzeArtists(artists: ArtistCsvRow[], history: HistoryCsvRow[]) {
