@@ -267,4 +267,4 @@ curl -X POST localhost:3000/api/simulation/reset                    # same seed,
 - Liquid-glass type and liquid-glass button adapted from [21st.dev](https://21st.dev) components.
 - Hero photo: green duotone of an [Unsplash photo](https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3)
   (Unsplash License).
-- Built by the Stream Snipe team for HACKSTAGE, for Nibiru and *Beach, Please!*.
+- Built by the SMAR team for HACKSTAGE, for Nibiru and *Beach, Please!*.
