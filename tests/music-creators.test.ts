@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { analyzeArtists, festivalFitScore, momentumScore, parseArtistsCsv, parseHistoryCsv, trendOf } from "@/lib/domain/artists";
+import { marketMetrics, normalizedEntropy } from "@/lib/domain/market-metrics";
 import { keywordScore, scoreCreator, GENRE_KEYWORDS } from "@/lib/domain/creator-score";
 
 const HEADER = "country_code,artist_name,genre,current_rank,previous_rank,popularity,growth_rate,data_source,data_status";
@@ -78,5 +79,46 @@ describe("creator scoring", () => {
     expect(s.engagementRate).toBeNull();
     expect(s.engagementScore).toBe(0);
     expect(s.explanation.audience.inferred).toBe(true);
+  });
+});
+
+describe("market metrics", () => {
+  const run = (country: string, artist: string, origin: string | null, genre: string, streams: number[]) => ({
+    country, artist, origin, genre, weeks: streams.map((s, i) => ({ rank: i + 1, streams: s })),
+  });
+  const runs = [
+    run("DE", "Local Star", "DE", "rap", [600, 600]),
+    run("DE", "Global Act", "US", "pop", [300, 300]),
+    run("DE", "Mystery", null, "rock", [100, 100]),
+    run("AT", "Global Act", "US", "pop", [500]),
+    run("AT", "Ösi", "AT", "rap", [500]),
+  ];
+  const { countries, crossCountryArtists } = marketMetrics(runs, [{ name: "local star" }]);
+  const de = countries.find((c) => c.country === "DE")!;
+
+  it("splits local, international and unknown streams", () => {
+    expect(de.metrics.localVsInternational.localShare).toBe(0.6);
+    expect(de.metrics.localVsInternational.internationalShare).toBe(0.3);
+    expect(de.metrics.localVsInternational.unknownOriginShare).toBe(0.1);
+  });
+  it("dominance, cross-country share and line-up overlap", () => {
+    expect(de.metrics.artistDominance.score).toBe(100); // 3 artists: top 5 = everything
+    expect(de.metrics.artistDominance.hhi).toBe(0.46); // .36 + .09 + .01
+    expect(de.metrics.crossCountryPopularity.artists).toEqual(["Global Act"]);
+    expect(crossCountryArtists).toEqual([{ artist: "Global Act", origin: "US", markets: ["AT", "DE"], totalStreams: 1100, onLineup: false }]);
+    expect(de.metrics.beachPleaseAffinity.lineupShare).toBe(0.6);
+    expect(de.metrics.beachPleaseAffinity.lineupOverlap).toBe(1); // capped at 25%
+    expect(de.annualTop[0]).toMatchObject({ rank: 1, artist: "Local Star", annualStreams: 1200, onLineup: true });
+  });
+  it("diversity: equal split = 100, one artist = 0", () => {
+    expect(normalizedEntropy([1, 1, 1])).toBeCloseTo(1);
+    expect(normalizedEntropy([5])).toBe(0);
+    const at = countries.find((c) => c.country === "AT")!;
+    expect(at.metrics.marketDiversity.artistEntropy).toBe(1);
+  });
+  it("falls back to rank points without stream counts", () => {
+    const r = marketMetrics([{ country: "GR", artist: "A", origin: "GR", genre: "trap", weeks: [{ rank: 1, streams: null }, { rank: 2, streams: null }] }], []);
+    expect(r.countries[0].basis).toBe("RANK_POINTS");
+    expect(r.countries[0].annualTop[0].annualStreams).toBeNull();
   });
 });

@@ -52,19 +52,55 @@ const LOCAL_GENRES: Record<string, string[]> = {
   TR: ["rap", "trap", "pop", "hip-hop", "rock"],
 };
 
-const WEEKS = ["2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"];
+// 52 weekly charts (Mondays), the last full year up to 2026-12-07
+const WEEKS = Array.from({ length: 52 }, (_, i) => new Date(Date.UTC(2025, 11, 15 + 7 * i)).toISOString().slice(0, 10));
+
+// relative market size: weekly streams of a chart-topping artist
+const MARKET_SIZE: Record<string, number> = {
+  DE: 9e6, GB: 9e6, FR: 8e6, IT: 6e6, ES: 6e6, TR: 5e6, PL: 4e6, NL: 3.5e6,
+  AT: 1.2e6, CZ: 1.2e6, HU: 1e6, GR: 1e6, IL: 0.8e6, BG: 0.5e6,
+};
+
+// invented artists from outside the 14 markets (RO = festival home market, not a target market)
+const INTERNATIONAL = [
+  { name: "Vex Montana", origin: "US", genre: "rap" },
+  { name: "Lil Cascade", origin: "US", genre: "trap" },
+  { name: "Kairo Blaze", origin: "CA", genre: "hip-hop" },
+  { name: "Mira Sundance", origin: "US", genre: "pop" },
+  { name: "Rosa Dinamita", origin: "PR", genre: "reggaeton" },
+  { name: "Amara Sol", origin: "NG", genre: "afro-trap" },
+  { name: "DJ Halcyon", origin: "SE", genre: "electronic" },
+  { name: "Vlad Neon", origin: "RO", genre: "trap" },
+  { name: "Ilinca Val", origin: "RO", genre: "pop" },
+];
+
+// a market's two biggest local artists also chart in these neighbouring markets
+const CROSSOVER: Record<string, string[]> = {
+  DE: ["AT", "CZ", "NL"], AT: ["DE"], GB: ["NL", "IL", "DE"], FR: ["ES", "IT"], ES: ["IT", "FR"],
+  TR: ["DE", "NL", "AT"], IT: ["ES"], NL: ["DE"], PL: ["CZ"], CZ: ["PL"], GR: ["BG"], BG: ["GR"], HU: ["AT"], IL: [],
+};
+
+type Entry = { name: string; origin: string; genre: string; pop: number; drift: number; series: number[] };
+const markets: Record<string, Entry[]> = {};
+const walk = (name: string, origin: string, genre: string, lo: number, hi: number): Entry =>
+  ({ name, origin, genre, pop: between(lo, hi), drift: between(-0.8, 0.9), series: [] });
+
+for (const [cc, names] of Object.entries(ARTISTS)) {
+  markets[cc] = names.map((name) => walk(name, cc, pick(LOCAL_GENRES[cc]), 35, 88));
+}
+for (const [cc, targets] of Object.entries(CROSSOVER)) {
+  const stars = [...markets[cc]].sort((x, y) => y.pop - x.pop).slice(0, 2);
+  for (const t of targets) for (const s of stars) markets[t].push(walk(s.name, cc, s.genre, 30, 70));
+}
+for (const a of INTERNATIONAL) {
+  const codes = Object.keys(ARTISTS).filter(() => rand() < (a.origin === "RO" ? 0.25 : 0.6));
+  for (const cc of codes) markets[cc].push(walk(a.name, a.origin, a.genre, 30, 80));
+}
 
 const artistRows: (string | number)[][] = [];
 const historyRows: (string | number)[][] = [];
 
-for (const [cc, names] of Object.entries(ARTISTS)) {
-  const sim = names.map((name) => ({
-    name,
-    genre: pick(LOCAL_GENRES[cc]),
-    pop: between(35, 88),
-    drift: between(-4, 4.5),
-    series: [] as number[],
-  }));
+for (const [cc, sim] of Object.entries(markets)) {
   const ranksByWeek: Map<string, number>[] = [];
   for (let w = 0; w < WEEKS.length; w++) {
     for (const a of sim) {
@@ -76,14 +112,28 @@ for (const [cc, names] of Object.entries(ARTISTS)) {
   }
   for (const a of sim) {
     const ranks = ranksByWeek.map((m) => m.get(a.name)!);
-    ranks.forEach((r, w) => historyRows.push([cc, a.name, WEEKS[w], r, "SIMULATED"]));
+    ranks.forEach((r, w) => {
+      const streams = Math.round(MARKET_SIZE[cc] * (a.series[w] / 100) ** 2.5 * between(0.9, 1.1));
+      historyRows.push([cc, a.name, WEEKS[w], r, streams, "SIMULATED"]);
+    });
     const growth = (a.series[a.series.length - 1] - a.series[0]) / a.series[0];
     artistRows.push([
-      cc, a.name, a.genre, ranks[ranks.length - 1], ranks[ranks.length - 2],
+      cc, a.name, a.origin, a.genre, ranks[ranks.length - 1], ranks[ranks.length - 2],
       Math.round(a.pop), growth.toFixed(3), "Stream Snipe demo generator", "SIMULATED",
     ]);
   }
 }
+
+// SIMULATED festival bill: placeholder until the real line-up is supplied (do not present as the real line-up)
+const genreOf = new Map(Object.values(markets).flat().map((a) => [a.name, a.genre]));
+const originOf = new Map(Object.values(markets).flat().map((a) => [a.name, a.origin]));
+const lineupNames = [
+  ["Vex Montana", "HEADLINER"], ["Lil Cascade", "HEADLINER"], ["Amara Sol", "MAIN"], ["Vlad Neon", "MAIN"],
+  ["Juno Rasch", "MAIN"], ["Sami Ardent", "MAIN"], ["Kuba Szary", "MAIN"], ["Bence Vihar", "SUPPORT"],
+  ["Niki Gromov", "SUPPORT"], ["Tommy Ferro", "SUPPORT"], ["Ilinca Val", "SUPPORT"],
+];
+const lineupRows: (string | number)[][] = lineupNames.map(([n, billing]) => [n, originOf.get(n)!, genreOf.get(n)!, billing, "SIMULATED"]);
+lineupRows.push(["Bogdan Fulger", "RO", "rap", "SUPPORT", "SIMULATED"], ["Sasha Mov", "RO", "trap", "SUPPORT", "SIMULATED"]);
 
 const CHANNELS: Record<string, { lang: string; names: string[]; music: string; summer: string }> = {
   DE: { lang: "de", names: ["RapRadar DE", "Bassline Berlin", "Kiez Kultur", "Festivalfieber", "Straßensound"], music: "Musik", summer: "Sommer" },
@@ -130,9 +180,10 @@ for (const [cc, ch] of Object.entries(CHANNELS)) {
 const dir = path.join(__dirname, "..", "data");
 writeFileSync(
   path.join(dir, "artists.csv"),
-  toCsv(["country_code", "artist_name", "genre", "current_rank", "previous_rank", "popularity", "growth_rate", "data_source", "data_status"], artistRows),
+  toCsv(["country_code", "artist_name", "origin_country", "genre", "current_rank", "previous_rank", "popularity", "growth_rate", "data_source", "data_status"], artistRows),
 );
-writeFileSync(path.join(dir, "artist_weekly_rankings.csv"), toCsv(["country_code", "artist_name", "week_start", "rank", "data_status"], historyRows));
+writeFileSync(path.join(dir, "artist_weekly_rankings.csv"), toCsv(["country_code", "artist_name", "week_start", "rank", "streams", "data_status"], historyRows));
+writeFileSync(path.join(dir, "festival_lineup.csv"), toCsv(["artist_name", "origin_country", "genre", "billing", "data_status"], lineupRows));
 writeFileSync(
   path.join(dir, "creators_simulated.csv"),
   toCsv(
@@ -141,4 +192,4 @@ writeFileSync(
     creatorRows,
   ),
 );
-console.log(`artists: ${artistRows.length}, history: ${historyRows.length}, creators: ${creatorRows.length}`);
+console.log(`artists: ${artistRows.length}, history: ${historyRows.length}, lineup: ${lineupRows.length}, creators: ${creatorRows.length}`);

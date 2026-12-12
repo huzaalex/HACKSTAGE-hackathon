@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { importCountriesCsv, updateCountry } from "@/lib/services/countries";
 import { campaignState, getCampaign, updateCampaign, updateFactorWeights } from "@/lib/services/campaign";
-import { importArtists, listArtists } from "@/lib/services/music";
+import { importArtists, listArtists, musicMarkets } from "@/lib/services/music";
 import { discoverCreators, loadSimulatedCreators } from "@/lib/services/creators";
 import {
   advanceWeek,
@@ -161,6 +161,7 @@ describe("music intelligence", () => {
     }
   });
   it("re-import with uploaded CSV text replaces only that country", async () => {
+    const deBefore = (await listArtists({ country: "DE" })).count;
     const res = await importArtists({
       artistsCsv:
         "country_code,artist_name,genre,current_rank,previous_rank,popularity,growth_rate,data_source,data_status\nGR,Test Artist,trap,1,5,60,0.4,manual,USER_PROVIDED\nZZ,Nobody,rap,1,,1,0,x,USER_PROVIDED\n",
@@ -168,8 +169,24 @@ describe("music intelligence", () => {
     expect(res.imported).toBe(1);
     expect(res.errors[0]).toMatch(/Unknown country ZZ/);
     expect((await listArtists({ country: "GR" })).count).toBe(1);
-    expect((await listArtists({ country: "DE" })).count).toBe(12);
+    expect((await listArtists({ country: "DE" })).count).toBe(deBefore);
     await importArtists();
+  });
+  it("computes the five market metrics and a 52-week annual top for every market", async () => {
+    const m = await musicMarkets();
+    expect(m.countries).toHaveLength(14);
+    for (const c of m.countries) {
+      expect(c.basis).toBe("STREAMS");
+      expect(c.weeks).toBe(52);
+      expect(c.annualTop.length).toBeGreaterThanOrEqual(10);
+      for (const metric of Object.values(c.metrics)) expect(metric.score).toBeGreaterThanOrEqual(0);
+      for (const metric of Object.values(c.metrics)) expect(metric.score).toBeLessThanOrEqual(100);
+    }
+    expect(m.crossCountryArtists.length).toBeGreaterThan(0);
+    expect(m.dataStatuses.lineup).toEqual(["SIMULATED"]);
+    const de = await musicMarkets("de");
+    expect(de.countries.map((c) => c.country)).toEqual(["DE"]);
+    await expect(musicMarkets("ZZ")).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
 

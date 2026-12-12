@@ -200,6 +200,7 @@ model Artist {
   countryId        String
   country          Country  @relation(fields: [countryId], references: [id], onDelete: Cascade)
   name             String
+  origin           String? // artist's home country (ISO2); null = unknown
   genre            String
   currentRank      Int
   previousRank     Int?
@@ -223,6 +224,7 @@ model ArtistRankSnapshot {
   artist    Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
   weekStart DateTime
   rank      Int
+  streams   Float? // weekly streams in this market, when the source has them
   status    String
   createdAt DateTime @default(now())
 

@@ -1,4 +1,4 @@
-﻿# Stream Snipe API
+# Stream Snipe API
 
 Base URL: `http://localhost:3000/api`. JSON in, JSON out.
 
@@ -22,7 +22,7 @@ Common error codes:
 | `SIMULATION_STARTED` | 409 | Start date frozen; reset first |
 | `LLM_NOT_CONFIGURED` | 503 | No key for the chosen `LLM_PROVIDER` |
 
-Provenance: every dataset carries `status` âˆˆ `VERIFIED_API | USER_PROVIDED | CALCULATED | AI_ESTIMATED | SIMULATED`.
+Provenance: every dataset carries `status` ∈ `VERIFIED_API | USER_PROVIDED | CALCULATED | AI_ESTIMATED | SIMULATED`.
 Dates are `YYYY-MM-DD`. Money is EUR. Percent-like fields named `pct`/`*Pct`/`*Share` are fractions (0.25 = 25%). The exception is `/config/weights`, which takes percent.
 
 ---
@@ -43,7 +43,7 @@ Optional: `minAllocationPct`, `maxAllocationPct` (0..1). Statuses are set to `US
 One country.
 
 ### `PATCH /countries/:code`
-Any subset of `{ name, language, cpa, potential, accessibility, lineupFit, minAllocationPct, maxAllocationPct, active }`. Scores are 0â€“100. Editing scores sets `scoreStatus = USER_PROVIDED`. CPA is never changed by the simulation, only here.
+Any subset of `{ name, language, cpa, potential, accessibility, lineupFit, minAllocationPct, maxAllocationPct, active }`. Scores are 0–100. Editing scores sets `scoreStatus = USER_PROVIDED`. CPA is never changed by the simulation, only here.
 
 ### `GET /countries/:code/intelligence`
 One-call country view:
@@ -64,8 +64,8 @@ One-call country view:
 
 ## Configuration and campaign
 
-### `GET /config/weights` Â· `PUT /config/weights`
-Strategic factor weights in **percent**, which must sum to 100 (Â±0.5). They are stored normalized.
+### `GET /config/weights` · `PUT /config/weights`
+Strategic factor weights in **percent**, which must sum to 100 (±0.5). They are stored normalized.
 ```json
 { "potential": 40, "accessibility": 30, "lineupFit": 30 }
 ```
@@ -90,7 +90,7 @@ Strategic factor weights in **percent**, which must sum to 100 (Â±0.5). They a
 
 ### `PATCH /campaign`
 Any subset of the editable fields. Returns the same shape as `GET /campaign`.
-- Send **either** `totalBudget` **or** `weeklyBudget`. The other is derived: `total = weekly Ã— totalDays / 7`, so a partial final week is prorated.
+- Send **either** `totalBudget` **or** `weeklyBudget`. The other is derived: `total = weekly × totalDays / 7`, so a partial final week is prorated.
 - `startDate: null` means "today at runtime". The start date cannot change once week 1 has run (`SIMULATION_STARTED`).
 - `endDate` defaults to `2027-09-05`. Changing the duration alone keeps `totalBudget` and recalculates the weekly budget.
 - `totalBudget` cannot drop below the money already spent.
@@ -125,8 +125,8 @@ Live ranking computed from current weights and scores, plus the latest results. 
 }
 ```
 Formula:
-- `score = w Â· strategicNormalized + (1 âˆ’ w) Â· performance`
-- Both terms are min-max scaled to 0â€“100 across countries.
+- `score = w · strategicNormalized + (1 − w) · performance`
+- Both terms are min-max scaled to 0–100 across countries.
 - `w` moves linearly from `strategicWeightStart` (0.8) to `strategicWeightEnd` (0.2) as `week / totalWeeks` goes from 0 to 1.
 - `performance` = weighted mean of the min-max normalized cumulative acquisitions, tourists, revenue and efficiency (acquisitions per euro).
 
@@ -150,7 +150,7 @@ Recharts-ready. `{ ranks: [{ week, DE: 1, FR: 2, ... }], scores: [{ week, DE: 71
 ### `POST /simulation/advance`
 Simulates the next week. Previous weeks are never overwritten.
 1. Uses the confirmed allocation for that week. If there is none, it carries last week's shares forward and adds a warning. If there is no allocation at all, it fails with `NO_ALLOCATION`.
-2. `estimatedAcquisitions = spend / fixedCPA`. A seeded `responseFactor` is applied: a persistent country bias Ã— weekly noise. Both are configurable; `0` gives the exact formula.
+2. `estimatedAcquisitions = spend / fixedCPA`. A seeded `responseFactor` is applied: a persistent country bias × weekly noise. Both are configurable; `0` gives the exact formula.
 3. Tourists and revenue come from the campaign assumptions.
 4. The ranking is recomputed and a snapshot is stored.
 ```ts
@@ -158,7 +158,7 @@ Simulates the next week. Previous weeks are never overwritten.
   totals: { spend, acquisitions, tourists, revenue, cumTourists, targetProgress },
   performance: [...rows], ranking: [...rows] }
 ```
-Same seed + same configuration â‡’ identical results.
+Same seed + same configuration ⇒ identical results.
 
 ### `POST /simulation/reset`
 Body `{}` or `{ "seed": 123 }`. Archives the current run (its history is kept) and starts at week 0.
@@ -169,8 +169,8 @@ Body `{}` or `{ "seed": 123 }`. Archives the current run (its history is kept) a
 
 ### `POST /allocations/recommend`
 Computes and stores (as `RECOMMENDED`) next week's allocation. **Nothing is applied.**
-- Raw weight: `weight = (score/100)^Î± Ã— (medianCPA / CPA)^Î²`.
-- `Î±` moves from `allocationAlphaStart` to `allocationAlphaEnd` with progress.
+- Raw weight: `weight = (score/100)^α × (medianCPA / CPA)^β`.
+- `α` moves from `allocationAlphaStart` to `allocationAlphaEnd` with progress.
 - Per-country min/max shares are enforced with water-filling.
 ```ts
 { week, weekBudget, weekDays, alpha, referenceCpa, applied: false, comparedWith, status, note,
@@ -184,7 +184,7 @@ Either accept the recommendation:
 ```json
 { "source": "RECOMMENDED" }
 ```
-or set amounts manually (countries left out get â‚¬0):
+or set amounts manually (countries left out get €0):
 ```json
 { "allocations": [{ "countryCode": "HU", "amount": 2500 }, { "countryCode": "DE", "amount": 1800 }] }
 ```
@@ -200,14 +200,14 @@ or set amounts manually (countries left out get â‚¬0):
 ## Music intelligence
 
 ### `GET /artists?country=&view=&limit=`
-`view` âˆˆ `all | top | rising | declining | hiphop | booking`.
+`view` ∈ `all | top | rising | declining | hiphop | booking`.
 ```ts
 { view, count, note,
-  artists: [{ id, country, name, genre, currentRank, previousRank, rankChange, popularity, growthRate,
+  artists: [{ id, country, name, origin, isLocal, genre, currentRank, previousRank, rankChange, popularity, growthRate,
               momentumScore, trend: "RISING"|"STABLE"|"DECLINING", festivalFitScore, isHipHop,
               status, scoresStatus: "CALCULATED", history: [{ weekStart, rank }] }] }
 ```
-- **Momentum**: 50 means flat. â‰¥65 is RISING; â‰¤35 is DECLINING.
+- **Momentum**: 50 means flat. ≥65 is RISING; ≤35 is DECLINING.
 - **Festival fit**: 50% genre, 30% growth, 20% audience. See `data/DATA_DICTIONARY.md`.
 
 ### `POST /artists/import`
@@ -218,6 +218,25 @@ An empty body `{}` re-reads `data/artists.csv` and `data/artist_weekly_rankings.
 - Only the countries present in the import are replaced.
 - Invalid rows are skipped and reported in `errors` (by line number).
 - Returns `{ imported, countries, historyRows, errors }`.
+
+### `GET /music/markets[?country=XX]`
+The five market metrics and the annual top 20 per market, over all stored chart weeks. The line-up comes from `data/festival_lineup.csv`; the demo line-up is SIMULATED. Formulas are in `data/DATA_DICTIONARY.md`.
+```ts
+{ status: "CALCULATED", dataStatuses: { charts: [...], lineup: [...] }, note, lineupErrors,
+  countries: [{
+    country, basis: "STREAMS" | "RANK_POINTS", weeks, chartedArtists,
+    metrics: {
+      artistDominance:        { score, top5Share, hhi },
+      localVsInternational:   { score, localShare, internationalShare, unknownOriginShare },
+      crossCountryPopularity: { score, crossCountryShare, artists },
+      marketDiversity:        { score, artistEntropy, genreEntropy, genres },
+      beachPleaseAffinity:    { score, lineupShare, lineupOverlap, genreFit, lineupArtists }
+    },
+    annualTop: [{ rank, artist, origin, isLocal, genre, annualStreams, share, weeksPresent, crossCountry, onLineup }]
+  }],
+  crossCountryArtists: [{ artist, origin, markets, totalStreams, onLineup }] }
+```
+Every score is 0–100. Shares are fractions. Returns 404 `NOT_FOUND` for a market without chart data.
 
 ---
 
@@ -233,8 +252,8 @@ An empty body `{}` re-reads `data/artists.csv` and `data/artist_weekly_rankings.
    countryInferred: boolean }]
 ```
 Formulas:
-- Engagement: `engagement = 0.6Â·min(100, ER/6%) + 0.4Â·min(100, avgViews/subscribers/25%)`, where `ER = (likes + comments) / views` over recent videos.
-- Overall: `overall = 0.30Â·audience + 0.25Â·genre + 0.20Â·festival + 0.25Â·engagement`.
+- Engagement: `engagement = 0.6·min(100, ER/6%) + 0.4·min(100, avgViews/subscribers/25%)`, where `ER = (likes + comments) / views` over recent videos.
+- Overall: `overall = 0.30·audience + 0.25·genre + 0.20·festival + 0.25·engagement`.
 - YouTube gives no reliable audience geography, so the country link is labeled inferred unless the channel sets its own country.
 
 ### `POST /creators/discover`
