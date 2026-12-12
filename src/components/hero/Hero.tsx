@@ -27,13 +27,7 @@ export interface HeroProps {
 // the title's liquid glass, shared with the intro's comet and line trails
 const FLUID_LOOK = { colors: ["#03260c", "#00ff00", "#3b0846", "#e24cf8"], aberration: 60 };
 
-const formatDate = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
-    .format(new Date(`${iso}T00:00:00Z`))
-    .toUpperCase();
-
 export function Hero({
-  deadline,
   ctaHref,
   ctaLabel = "See the market ranking",
   facts = [],
@@ -56,7 +50,7 @@ export function Hero({
   return (
     <>
     <section
-      aria-label={`Stream Snipe: international tourists by ${formatDate(deadline)}`}
+      aria-label="Stream Snipe: from streams to the beach"
       className="relative isolate flex min-h-[640px] flex-col overflow-hidden bg-night h-[100svh] max-h-[1080px]"
     >
       <Image
@@ -99,8 +93,8 @@ export function Hero({
         <div className="mt-6 flex flex-col items-center gap-6">
           <div className="animate-rise [animation-delay:120ms]">
             <h1 className="display text-balance text-[clamp(34px,4.6vw,68px)] text-ink">
-              International tourists
-              <span className="text-acid"> by {formatDate(deadline)}</span>
+              From streams to
+              <span className="text-acid"> the beach</span>
             </h1>
             {facts.length > 0 && (
               <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
