@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Country, Creator } from "@prisma/client";
 import { prisma, json } from "../db";
 import { AppError, notFound } from "../errors";
-import { scoreCreator, type CountryEvidence } from "../domain/creator-score";
+import { MIN_AVG_VIEWS, MIN_SUBSCRIBERS, scoreCreator, type CountryEvidence } from "../domain/creator-score";
 import { DATA_DIR, getCountry } from "./countries";
 
 const API = "https://www.googleapis.com/youtube/v3";
@@ -341,22 +341,30 @@ const shapeCreator = (c: Creator & { country: { code: string } }) => ({
     overallScore: c.overallScore,
     explanation: json(c.scoreExplanation, {}),
   },
+  // TikTok/Instagram only: web-search estimates, never measured
+  estimated:
+    c.status === "AI_ESTIMATED"
+      ? { status: "AI_ESTIMATED", followers: c.followerEstimate, niche: c.niche, fitReason: c.fitReason, confidence: c.confidence, sourceUrl: c.sourceUrl }
+      : null,
   countryEvidence: c.countryEvidence,
   countryInferred: c.countryEvidence !== "API_COUNTRY",
 });
 
-/** Real (VERIFIED_API) creators of a market when discovery found any, else the SIMULATED demo set. */
+/** Real (VERIFIED_API) YouTube creators of a market when discovery found any, else the SIMULATED demo set. */
 export async function bestCreators(code: string, limit: number) {
   const real = await listCreators(code, { status: "VERIFIED_API", limit });
-  return real.length ? real : listCreators(code, { limit });
+  return real.length ? real : listCreators(code, { status: "SIMULATED", limit });
 }
 
-export async function listCreators(code?: string, opts: { status?: string; ids?: string[]; limit?: number } = {}) {
+export async function listCreators(code?: string, opts: { status?: string; platform?: string; ids?: string[]; limit?: number } = {}) {
   const rows = await prisma.creator.findMany({
     where: {
       ...(code ? { country: { code: code.toUpperCase() } } : {}),
       ...(opts.status ? { status: opts.status } : {}),
+      ...(opts.platform ? { platform: opts.platform } : {}),
       ...(opts.ids ? { id: { in: opts.ids } } : {}),
+      // real YouTube channels below the reach threshold are never listed (hidden subscriber counts: judged on views)
+      OR: [{ status: { not: "VERIFIED_API" } }, { subscriberCount: { gte: MIN_SUBSCRIBERS } }, { avgRecentViews: { gte: MIN_AVG_VIEWS } }],
     },
     include: { country: { select: { code: true } } },
     orderBy: { overallScore: "desc" },

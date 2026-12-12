@@ -34,9 +34,9 @@ from.
 | **Campaign simulator** | Advance the campaign week by week. The simulation is seeded: a reset replays the same weeks exactly, so a demo always tells the same story. |
 | **Foreign visitors target** | Editable target (10,000–500,000, default 150,000). It is stored in one place and drives the progress bar, the pace chart, the week summary and the AI briefs. |
 | **Music intelligence** | Five metrics per market from a full year of weekly charts: artist dominance, local vs international, cross-country popularity, market diversity and *Beach, Please!* lineup affinity. |
-| **Creator discovery** | YouTube creators per market, scored for audience country, genre and festival fit. With a YouTube API key the results are live; without one, the app uses clearly labelled simulated creators. |
+| **Creator discovery** | YouTube, TikTok and Instagram creators per market in one list, filterable by platform and scored for audience, genre and festival fit. YouTube comes live from the YouTube API (or clearly labelled simulated creators without a key). TikTok and Instagram are AI estimates found by Gemini with Google Search. |
 | **AI strategist and outreach** | A per-market campaign strategy and a localized outreach message for each creator, written by Gemini or Claude. |
-| **Analytics** | Bump chart of ranks over time, pace towards the target, CPA comparison, strategy scatter, weekly spend and results. |
+| **Analytics** | Bump chart of ranks over time, pace towards the target, weekly spend and results, spend per market and spend vs tourist share. |
 
 The landing page opens with a short cinematic intro: two liquid-glass comets cross into an X, a line sweeps across,
 and the *Stream Snipe* title appears. The title is a WebGL2 liquid-glass simulation that follows the cursor. You can
@@ -90,7 +90,7 @@ All keys go in `.env`. They are used only on the server and never reach the brow
 | `YOUTUBE_API_KEY` | empty | YouTube Data API v3 key for live creator discovery. Empty means simulated creators |
 | `YOUTUBE_CACHE_TTL_HOURS` | `24` | How long YouTube results stay cached before they are fetched again |
 | `LLM_PROVIDER` | `gemini` | `gemini` or `anthropic`. Used by the strategist and outreach |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | empty / `gemini-flash-latest` | Gemini credentials and model |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | empty / `gemini-flash-latest` | Gemini credentials and model. Also used for TikTok/Instagram discovery, whatever `LLM_PROVIDER` is |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | empty / `claude-opus-5-5` | Claude credentials and model |
 
 Without a key for the chosen provider, the strategist returns `503` and outreach falls back to an English template.
@@ -154,7 +154,20 @@ revenue      = acquisitions × €150
 `response` combines a fixed bias per market (±10%) and a weekly noise term (±15%). Both come from a seeded random
 number generator, so the same seed always produces the same campaign.
 
-### 6. Music metrics
+### 6. Creator discovery
+
+- **YouTube** (`VERIFIED_API`): live search per market, cached for `YOUTUBE_CACHE_TTL_HOURS`.
+  `overall = 0.30·audience + 0.25·genre + 0.20·festival + 0.25·engagement`, × 0.8 for low-confidence channels
+  (market only inferred from a regional search). Channels below 1,000 subscribers **and** 500 average recent views
+  are not listed (`MIN_SUBSCRIBERS`, `MIN_AVG_VIEWS` in `src/lib/domain/creator-score.ts`). Hidden subscriber counts show as hidden.
+- **TikTok and Instagram** (`AI_ESTIMATED`): Gemini searches the web with Google Search grounding and returns
+  handle, approximate followers, niche and why the creator fits. A creator is kept only if its source URL is on a
+  site Google actually returned and its handle looks real; the rest are removed and counted.
+  `overall = (0.40·audience + 0.35·genre + 0.25·festival) × 0.9 / 0.75 / 0.5` for high / medium / low confidence,
+  so an uncertain estimate cannot lead the list. Cached with the same TTL; **Refresh** updates both sources.
+- Outreach drafts follow the platform: an email-style message for YouTube, a short direct message for TikTok and Instagram.
+
+### 7. Music metrics
 
 Each metric is computed per market over the whole chart window and scored from 0 to 100. Artists are weighted by
 their annual streams. If a market has no stream counts, chart positions are used instead.
@@ -178,12 +191,18 @@ Every value in the API and the UI carries a provenance label:
 | `VERIFIED_API` | Retrieved from an official API (YouTube Data API v3), with a timestamp |
 | `USER_PROVIDED` | From the brief or entered by the team. The CPA values come from the brief, and the simulation never changes them |
 | `CALCULATED` | Derived with a documented formula |
-| `AI_ESTIMATED` | Estimated, not measured. The initial strategic scores are AI estimates; once you edit one, it becomes `USER_PROVIDED` |
+| `AI_ESTIMATED` | Estimated, not measured. The initial strategic scores are AI estimates; once you edit one, it becomes `USER_PROVIDED`. TikTok and Instagram creators are always AI estimates |
 | `SIMULATED` | Demo data. Never presented as fact |
 
 Artists, charts, simulated creators and weekly results are `SIMULATED`. **The artist names are invented, so no real
 person gets made-up statistics.** The tourist share (35%) and the revenue per visitor (€150) are editable
 assumptions, not facts. The full data dictionary is in [`data/DATA_DICTIONARY.md`](data/DATA_DICTIONARY.md).
+
+**TikTok and Instagram creators are estimates from web search, not verified data.** There is no official TikTok or
+Instagram API in the project, and nothing is scraped. Follower counts are rounded to two significant figures and
+shown as approximate (`~120K`); the audience match always says *inferred*. Search grounding needs a Gemini key whose
+Google AI Studio project allows it (free keys usually need billing enabled); without it the panel shows YouTube
+creators and explains why TikTok and Instagram are missing.
 
 ---
 

@@ -9,6 +9,7 @@ import type {
   Country,
   CountryPatch,
   Discovery,
+  SocialDiscovery,
   DurationPreview,
   FactorWeightsPct,
   Intel,
@@ -102,6 +103,8 @@ export const api = {
 
   discover: (country: string, force = false) =>
     request<Discovery>("POST", "/creators/discover", force ? { country, force: true } : { country }),
+  discoverSocial: (country: string, force = false) =>
+    request<SocialDiscovery>("POST", "/creators/social", force ? { country, force: true } : { country }),
   outreach: (creatorId: string, variant: OutreachVariant) =>
     request<OutreachResult>("POST", `/creators/${creatorId}/outreach`, { variant }),
   outreachHistory: (creatorId: string) => request<OutreachHistory>("GET", `/creators/${creatorId}/outreach`),

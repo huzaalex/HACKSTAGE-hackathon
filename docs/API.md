@@ -241,21 +241,26 @@ Every score is 0–100. Shares are fractions. Returns 404 `NOT_FOUND` for a mark
 
 ---
 
-## Creators (YouTube)
+## Creators (YouTube, TikTok, Instagram)
 
-### `GET /creators?country=&status=VERIFIED_API|SIMULATED&limit=`
+### `GET /creators?country=&status=VERIFIED_API|SIMULATED|AI_ESTIMATED&platform=youtube|tiktok|instagram&limit=`
 ```ts
 [{ id, platform, externalId, country, name, handle, url, language, description, status, retrievedAt,
    verified:   { status, channelCountry, subscriberCount, viewCount, videoCount, recentVideos },   // from the API
    calculated: { status: "CALCULATED", avgRecentViews, engagementRate, audienceScore, genreScore,
                  festivalScore, engagementScore, overallScore, explanation },
-   countryEvidence: "API_COUNTRY" | "LANGUAGE_INFERRED" | "SEARCH_REGION_INFERRED",
+   estimated:  null | { status: "AI_ESTIMATED", followers, niche, fitReason, confidence, sourceUrl },  // TikTok/Instagram only
+   countryEvidence: "API_COUNTRY" | "LANGUAGE_INFERRED" | "SEARCH_REGION_INFERRED" | "AI_INFERRED",
    countryInferred: boolean }]
 ```
-Formulas:
+Formulas (YouTube):
 - Engagement: `engagement = 0.6·min(100, ER/6%) + 0.4·min(100, avgViews/subscribers/25%)`, where `ER = (likes + comments) / views` over recent videos.
-- Overall: `overall = 0.30·audience + 0.25·genre + 0.20·festival + 0.25·engagement`.
+- Overall: `overall = 0.30·audience + 0.25·genre + 0.20·festival + 0.25·engagement`, × 0.8 when the channel is low confidence (`SEARCH_REGION_INFERRED`).
 - YouTube gives no reliable audience geography, so the country link is labeled inferred unless the channel sets its own country.
+- Reach threshold: real channels with fewer than 1,000 subscribers **and** fewer than 500 average recent views are never listed (`MIN_SUBSCRIBERS`, `MIN_AVG_VIEWS` in `src/lib/domain/creator-score.ts`). A hidden subscriber count is `null` and judged on views alone.
+
+Formula (TikTok/Instagram, nothing measured):
+- `overall = (0.40·audience + 0.35·genre + 0.25·festival) × confidence factor` (high 0.9, medium 0.75, low 0.5). Audience is 70 when the sources place the creator in the market, else 40, always inferred. Genre and festival come from the niche only, never from the model's own fit reason.
 
 ### `POST /creators/discover`
 ```json
@@ -270,14 +275,37 @@ Returns `{ mode, stale, error, fetchedAt, expiresAt, creators }`. `mode` is one 
 | `STALE_CACHE` | The API failed; older live data is served and `error` explains why |
 | `SIMULATED_FALLBACK` | No key, or failure with no cache: the SIMULATED set, flagged |
 
+### `POST /creators/social`
+TikTok and Instagram creators found by Gemini with Google Search grounding. Needs `GEMINI_API_KEY` (whatever `LLM_PROVIDER` is), on a project that allows search grounding. On free keys grounding usually needs billing enabled.
+```json
+{ "country": "HU", "force": false }
+```
+Returns `{ mode, error, fetchedAt, expiresAt, removed, creators }`. Every creator is `AI_ESTIMATED`. `removed` lists the results dropped for having no real web source. A provider problem never fails the request: it comes back as a `mode` with an `error` message.
+
+| Mode | When |
+|---|---|
+| `LIVE` | Searched now |
+| `CACHED` | Served from cache within `YOUTUBE_CACHE_TTL_HOURS` |
+| `STALE_CACHE` | Gemini failed; older estimates are served and `error` explains why |
+| `NOT_CONFIGURED` | No `GEMINI_API_KEY` |
+| `UNAVAILABLE` | Gemini failed (quota, timeout, output without JSON) and there is no cache |
+
+A creator is kept only if all of these hold:
+- the handle is a valid TikTok/Instagram handle and does not look like a placeholder
+- `sourceUrl` is an http(s) URL on a site that Google Search actually returned for this request (grounding metadata)
+- a source on tiktok.com or instagram.com is the page of that same handle
+
+Followers are rounded to 2 significant figures (123,456 → 120,000) so they never look measured.
+
 ### `POST /creators/:id/outreach`
 Body: `{ "variant": "short" | "detailed" | "casual" }`. Returns an editable draft. **Nothing is ever sent.**
 ```ts
 { id, creatorId, creatorName, variant, language, subject, message, englishSummary,
   generator: "LLM" | "TEMPLATE", model, status, editable: true, sent: false, note, createdAt }
 ```
-- Without `ANTHROPIC_API_KEY` you get an English template.
-- With a key, Claude writes the message in the creator's language.
+- Without an AI key for `LLM_PROVIDER` you get an English template.
+- With a key, the model writes the message in the creator's language.
+- TikTok and Instagram drafts are written as direct messages (TikTok at most 60 words, Instagram at most 90) and never cite a specific post, since none is known.
 - Copy-to-clipboard: the frontend copies `subject + "\n\n" + message`.
 
 ### `GET /creators/:id/outreach`

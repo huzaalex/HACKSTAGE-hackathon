@@ -15,6 +15,7 @@ import type {
   Country,
   CountryPatch,
   Discovery,
+  SocialDiscovery,
   FactorWeightsPct,
   Intel,
   LiveRanking,
@@ -70,6 +71,7 @@ export interface State {
   countries: Res<Country[]>;
   intel: Record<string, Res<Intel>>;
   discovery: Record<string, Res<Discovery>>;
+  social: Record<string, Res<SocialDiscovery>>; // TikTok/Instagram, AI_ESTIMATED
   outreach: Record<string, OutreachEntry>; // key `${creatorId}:${variant}`
   strategy: Record<string, Res<StrategyResult>>;
   sim: { busy: Busy; playing: boolean; autoConfirm: boolean; last: AdvanceResult | null; lastError: ApiError | null };
@@ -93,6 +95,7 @@ const initial: State = {
   countries: idle(),
   intel: {},
   discovery: {},
+  social: {},
   outreach: {},
   strategy: {},
   sim: { busy: false, playing: false, autoConfirm: false, last: null, lastError: null },
@@ -146,7 +149,7 @@ async function load<K extends ResKey>(key: K, fn: () => Promise<DataOf<K>>): Pro
 }
 
 async function loadKeyed<T>(
-  key: "intel" | "discovery" | "strategy",
+  key: "intel" | "discovery" | "social" | "strategy",
   id: string,
   fn: () => Promise<T>,
 ): Promise<T | null> {
@@ -474,6 +477,9 @@ export const actions = {
   // ---- intelligence ----
   discover(code: string, force = false) {
     return loadKeyed("discovery", code, () => api.discover(code, force));
+  },
+  discoverSocial(code: string, force = false) {
+    return loadKeyed("social", code, () => api.discoverSocial(code, force));
   },
   async generateOutreach(creatorId: string, variant: OutreachVariant) {
     const key = `${creatorId}:${variant}`;
