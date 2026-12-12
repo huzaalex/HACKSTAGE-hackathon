@@ -38,9 +38,11 @@ from.
 | **AI strategist and outreach** | A per-market campaign strategy and a localized outreach message for each creator, written by Gemini or Claude. |
 | **Analytics** | Bump chart of ranks over time, pace towards the target, weekly spend and results, spend per market and spend vs tourist share. |
 
-The landing page opens with a short cinematic intro: two liquid-glass comets cross into an X, a line sweeps across,
-and the *Stream Snipe* title appears. The title is a WebGL2 liquid-glass simulation that follows the cursor. You can
-skip the intro with the button or with **Esc**. The intro does not play if your system asks for reduced motion.
+The landing page opens with a five-second cinematic intro. A liquid-glass sniper scope searches the dark screen,
+locks on to the *Stream Snipe* title and "fires": an abstract flash of light and a shockwave. Then the light floods
+out to the page. The title is a WebGL2 liquid-glass simulation that follows the cursor. You can skip the intro with
+the button or with **Esc**. The intro does not play if your system asks for reduced motion, or if the tab opens in
+the background.
 
 ---
 
@@ -276,7 +278,7 @@ curl -X POST localhost:3000/api/simulation/reset                    # same seed,
 | `EPERM` on `prisma db push` or `prisma generate` (Windows) | The running dev server locks the Prisma engine. Stop `npm run dev`, run the command, then start the server again. |
 | A market panel shows `HTTP 500` | Restart `npm run dev`. On Windows a crashed dev worker can fail until the restart. |
 | Prisma error about a missing column (for example `touristTarget`) | Your database is older than the schema. Run `npm run setup`. |
-| The intro does not play | Your system has *reduce motion* turned on. This is on purpose. |
+| The intro does not play | Your system has *reduce motion* turned on, or the tab opened in the background. This is on purpose. |
 | No liquid effect on the title | WebGL2 is not available. The title falls back to outlined text. |
 
 ---

@@ -10,7 +10,7 @@ import Image from "next/image";
 import { ArrowDown } from "lucide-react";
 import { FluidType } from "@/components/ui/fluid-type";
 import { LiquidGlassButton } from "@/components/ui/apple-tahoe-liquid-glass-button";
-import { HeroIntro, STACKED_QUERY } from "./HeroIntro";
+import { HeroIntro } from "./HeroIntro";
 
 export interface HeroProps {
   /** Target date as YYYY-MM-DD. */
@@ -23,9 +23,6 @@ export interface HeroProps {
   /** Background photo (public path). Defaults to the night-vision crowd. */
   image?: string;
 }
-
-// the title's liquid glass, shared with the intro's comet and line trails
-const FLUID_LOOK = { colors: ["#03260c", "#00ff00", "#3b0846", "#e24cf8"], aberration: 60 };
 
 export function Hero({
   ctaHref,
@@ -40,7 +37,7 @@ export function Hero({
   const titleBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setWebgl(!!document.createElement("canvas").getContext("webgl2"));
-    const mq = matchMedia(STACKED_QUERY);
+    const mq = matchMedia("(max-width: 639px)");
     const on = () => setStacked(mq.matches);
     on();
     mq.addEventListener("change", on);
@@ -75,9 +72,10 @@ export function Hero({
             <FluidType
               lines={stacked ? ["Stream", "Snipe"] : ["Stream Snipe"]}
               className="font-display absolute inset-0"
-              {...FLUID_LOOK}
+              colors={["#03260c", "#00ff00", "#3b0846", "#e24cf8"]}
               outline="rgba(255,255,255,0.78)"
               spill={0.12}
+              aberration={60}
             />
           )}
           {webgl === false && (
@@ -118,7 +116,7 @@ export function Hero({
       </div>
     </section>
     {/* outside the section: its `isolate` would keep the overlay under the navbar */}
-    <HeroIntro title={titleBox} look={FLUID_LOOK} />
+    <HeroIntro title={titleBox} />
     </>
   );
 }
