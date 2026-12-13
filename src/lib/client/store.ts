@@ -500,8 +500,8 @@ export const actions = {
     if (!e) return;
     set((s) => ({ outreach: { ...s.outreach, [key]: { ...e, text } } }));
   },
-  async generateStrategy(code: string, lang: "en" | "ro") {
-    const r = await loadKeyed("strategy", code, () => api.strategy(code, lang));
+  async generateStrategy(code: string) {
+    const r = await loadKeyed("strategy", code, () => api.strategy(code));
     if (r) toast({ tone: "ok", title: `${r.country.name} strategy ready`, body: "AI-written narrative on top of calculated numbers. Review before use." });
     return r;
   },

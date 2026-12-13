@@ -86,7 +86,7 @@ export function OverviewTab({ intel, market }: { intel: Intel; market: Market })
                   size="sm"
                   loading={generated?.loading}
                   onClick={() => {
-                    void actions.generateStrategy(market.code, "en");
+                    void actions.generateStrategy(market.code);
                   }}
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden /> Generate AI explanation

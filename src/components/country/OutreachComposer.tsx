@@ -76,7 +76,7 @@ export function OutreachComposer({ creator }: { creator: Creator }) {
       )}
       {!data && !entry?.loading && (
         <p className="mt-3 text-[12.5px] text-ink-3">
-          Drafts a personalised proposal in the creator&apos;s language (needs an AI key; otherwise an English template). You review, edit and send it
+          Drafts a personalised proposal in the creator&apos;s language. If the AI provider is unavailable, a localised template is used. You review, edit and send it
           yourself: nothing is sent from here.
         </p>
       )}

@@ -109,8 +109,8 @@ export const api = {
     request<OutreachResult>("POST", `/creators/${creatorId}/outreach`, { variant }),
   outreachHistory: (creatorId: string) => request<OutreachHistory>("GET", `/creators/${creatorId}/outreach`),
 
-  strategy: (country: string, explanationLanguage: "en" | "ro") =>
-    request<StrategyResult>("POST", "/strategy", { country, explanationLanguage }),
+  strategy: (country: string) =>
+    request<StrategyResult>("POST", "/strategy", { country }),
   strategies: (country: string) => request<StoredStrategy[]>("GET", `/strategy${qs({ country })}`),
 
   sources: () => request<Sources>("GET", "/sources"),

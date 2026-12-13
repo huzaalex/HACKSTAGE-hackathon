@@ -227,13 +227,14 @@ describe("TikTok / Instagram discovery (DB, Gemini mocked)", () => {
       expect(live.creators.find((c) => c.platform === "tiktok")!.countryEvidence).toBe("AI_INFERRED");
       expect(live.removed).toHaveLength(2);
 
-      // outreach works for social creators too (no LLM key in tests: template, platform-aware wording)
+      // outreach works for social creators too (no LLM key in tests: localised template)
       const tiktok = live.creators.find((c) => c.platform === "tiktok")!;
       process.env.GEMINI_API_KEY = ""; // never call the real provider from tests
       const draft = await generateOutreach(tiktok.id, "short");
       process.env.GEMINI_API_KEY = "test-key";
       expect(draft.generator).toBe("TEMPLATE");
-      expect(draft.message).toMatch(/TikTok content about hungarian rap/);
+      expect(draft.language).toBe("hu");
+      expect(draft.message).toMatch(/Szia/);
 
       const cached = await discoverSocialCreators("HU", { fetchImpl: ok });
       expect(cached.mode).toBe("CACHED");

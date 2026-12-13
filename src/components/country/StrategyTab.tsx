@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { actions, useStore } from "@/lib/client/store";
 import type { Intel, StrategyResult } from "@/lib/client/types";
@@ -8,7 +7,6 @@ import type { Market } from "@/lib/client/markets";
 import { fmtDateTime, fmtEur, fmtInt, fmtPct } from "@/lib/client/format";
 import { SourceTag } from "@/components/common/SourceTag";
 import { Button } from "@/components/common/Button";
-import { Segmented } from "@/components/common/Field";
 import { EmptyState, Notice } from "@/components/common/States";
 import { Block } from "./parts";
 
@@ -16,7 +14,6 @@ export function StrategyTab({ intel, market }: { intel: Intel; market: Market })
   const code = market.code;
   const generated = useStore((s) => s.strategy[code]);
   const llm = useStore((s) => s.sources.data?.integrations.llm);
-  const [lang, setLang] = useState<"en" | "ro">("en");
   const doc: StrategyResult | null = generated?.data ?? intel.latestStrategy ?? null;
   const creatorName = new Map(intel.creators.map((c) => [c.id, c.name]));
 
@@ -34,20 +31,11 @@ export function StrategyTab({ intel, market }: { intel: Intel; market: Market })
             size="lg"
             loading={generated?.loading}
             disabled={!llm?.configured}
-            onClick={() => void actions.generateStrategy(code, lang)}
+            onClick={() => void actions.generateStrategy(code)}
           >
             <Sparkles className="h-4 w-4" aria-hidden />
             {doc ? "Regenerate country strategy" : "Generate country strategy"}
           </Button>
-          <Segmented
-            label="Explanation language"
-            value={lang}
-            onChange={setLang}
-            options={[
-              { value: "en", label: "Explain in EN" },
-              { value: "ro", label: "Explain in RO" },
-            ]}
-          />
         </div>
         {generated?.loading && <p className="mt-3 text-[12.5px] text-ink-3">Writing the {market.name} plan. This usually takes 20–60 seconds.</p>}
         {generated?.error && (
