@@ -79,9 +79,9 @@
     transform: translateX(-50%);
   }
 }
+/* visibility only: an opacity animation on the overlay would cut the scope's glass off from the page behind it */
 @keyframes hero-intro-failsafe {
   to {
-    opacity: 0;
     visibility: hidden;
   }
 }
@@ -238,23 +238,23 @@
 
   /* ---------- hero intro (src/components/hero/HeroIntro.tsx) ---------- */
   .hero-intro {
-    /* timeline, in ms */
-    --intro-comet: 1200; /* each comet's flight */
-    --intro-comet2-at: 700; /* second comet starts */
-    --intro-line-at: 1800; /* headline sweep starts */
-    --intro-line: 1000; /* whole sweep, shared by the rows */
-    --intro-reveal-at: 2700; /* the screen lights up */
-    --intro-reveal: 900;
-    /* look (the liquid trails take the hero title's FluidType colours, set in Hero.tsx) */
-    --intro-color: var(--color-acid); /* glow of the comet heads and the flash */
-    --intro-core: #eaffea; /* hot white core of the heads */
-    --intro-dim: 0.65; /* black over the hero as it lights up: brightness 0.35 */
-    --intro-flash: 0.4; /* peak of the light flash */
+    /* timeline, in ms: search, lock, shot, then the light rises (about 5 s in all) */
+    --intro-search: 3000;
+    --intro-lock: 700;
+    --intro-shot: 300;
+    --intro-ignite: 1000;
+    /* look */
+    --intro-scope: clamp(150px, 40vmin, 460px); /* scope diameter */
+    --intro-dark: 0.97; /* darkness around the scope */
+    --intro-flash: 0.95; /* peak of the shot's flash */
+    --intro-shake: 6; /* screen shake at the shot, px */
+    --intro-glass: color-mix(in srgb, #fff 78%, var(--color-acid)); /* reticle: white with a green cast */
     position: fixed;
     inset: 0;
     z-index: 100;
     overflow: hidden;
-    pointer-events: none; /* the hero's pointer trail keeps reacting underneath */
+    /* the scope ignores the pointer, and the title's trail only wakes once the intro is gone */
+    pointer-events: auto;
     /* failsafe: never leave a black screen if the script does not run */
     animation: hero-intro-failsafe 0.4s ease 8s forwards;
   }
@@ -262,36 +262,108 @@
     position: absolute;
     inset: 0;
   }
-  .hero-intro [data-part="dim"] {
-    opacity: var(--intro-dim);
-  }
+  /* centred on the top-left corner, so a translate puts the centre on the scope */
+  .hero-intro-veil,
+  .hero-intro-scope,
+  .hero-intro-wave,
   .hero-intro-flash {
-    opacity: 0;
-    background: radial-gradient(75% 60% at 50% 42%, color-mix(in srgb, var(--intro-core) 75%, var(--intro-color)), transparent 70%);
-  }
-  /* a comet head: a point at the element's origin, moved along the diagonal; the liquid trail follows it */
-  .hero-intro-comet {
     position: absolute;
     left: 0;
     top: 0;
-    width: 0;
-    height: 0;
-    opacity: 0;
-    will-change: transform, opacity; /* only while the intro exists */
+    /* not opacity: on the scope it would cut the lens's backdrop-filter off from the page */
+    will-change: transform;
   }
-  .hero-intro-comet::after {
-    content: "";
-    position: absolute;
-    top: -5px;
-    left: -5px;
-    width: 10px;
-    height: 10px;
+  /* the dark: a clear hole the size of the scope, a soft edge with a green halo, then black */
+  .hero-intro-veil {
+    --r: calc(var(--intro-scope) / 2);
+    width: 300vmax;
+    height: 300vmax;
+    margin: -150vmax 0 0 -150vmax;
+    background: radial-gradient(
+      circle,
+      transparent calc(var(--r) * 0.86),
+      color-mix(in srgb, var(--color-acid) 14%, transparent) var(--r),
+      rgb(0 0 0 / var(--intro-dark)) calc(var(--r) * 1.3)
+    );
+  }
+  .hero-intro-scope {
+    width: var(--intro-scope);
+    height: var(--intro-scope);
+    margin: calc(var(--intro-scope) / -2) 0 0 calc(var(--intro-scope) / -2);
     border-radius: 50%;
-    background: var(--intro-core);
+    opacity: 0;
+    color: var(--intro-glass);
+  }
+  .hero-intro-rim {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--intro-glass) 55%, transparent);
     box-shadow:
-      0 0 10px 3px var(--intro-core),
-      0 0 28px 10px var(--intro-color),
-      0 0 70px 24px color-mix(in srgb, var(--intro-color) 35%, transparent);
+      0 0 calc(var(--intro-scope) * 0.09) color-mix(in srgb, var(--color-acid) 45%, transparent),
+      inset 0 0 calc(var(--intro-scope) * 0.07) color-mix(in srgb, var(--color-acid) 30%, transparent);
+  }
+  .hero-intro-reticle {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-acid) 60%, transparent));
+  }
+  .hero-intro-reticle * {
+    vector-effect: non-scaling-stroke;
+  }
+  .hero-intro-reticle [data-part="ticks"] {
+    stroke-opacity: 0.7;
+  }
+  .hero-intro-reticle [data-part="inner"] {
+    stroke-opacity: 0.5;
+    stroke-width: 1.5;
+  }
+  .hero-intro-marks {
+    stroke: var(--color-acid);
+    stroke-width: 2;
+    opacity: 0;
+  }
+  .hero-intro-dot {
+    fill: var(--color-acid);
+    stroke: none;
+    opacity: 0;
+  }
+  /* the shockwave: a bright ring that bends the image a little as it passes (blur under a ring-shaped mask) */
+  .hero-intro-wave {
+    width: 300vmax;
+    height: 300vmax;
+    margin: -150vmax 0 0 -150vmax;
+    border-radius: 50%;
+    opacity: 0;
+    background: radial-gradient(
+      closest-side,
+      transparent 92%,
+      color-mix(in srgb, var(--intro-glass) 80%, transparent) 96.5%,
+      color-mix(in srgb, var(--color-acid) 40%, transparent) 98%,
+      transparent
+    );
+    -webkit-backdrop-filter: blur(2px) brightness(1.3);
+    backdrop-filter: blur(2px) brightness(1.3);
+    -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 95%, #000 98%, transparent);
+    mask: radial-gradient(closest-side, transparent 86%, #000 95%, #000 98%, transparent);
+  }
+  /* the flash: white core, green edge */
+  .hero-intro-flash {
+    width: 240vmax;
+    height: 240vmax;
+    margin: -120vmax 0 0 -120vmax;
+    opacity: 0;
+    background: radial-gradient(
+      circle,
+      #fff 5%,
+      color-mix(in srgb, #fff 65%, var(--color-acid)) 10%,
+      color-mix(in srgb, var(--color-acid) 22%, transparent) 19%,
+      transparent 38%
+    );
   }
   .hero-intro-skip {
     position: fixed;

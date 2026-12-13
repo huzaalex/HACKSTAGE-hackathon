@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { toJSONSchema as zodToJsonSchema, type z } from "zod";
 import { AppError } from "../errors";
+import type { GroundingChunk } from "../domain/social-creators";
 
 /** Festival facts given to the model. USER_PROVIDED: edit here, the model is told not to add facts. */
 export const festivalBrief = (touristTarget: number) =>
@@ -18,7 +19,7 @@ const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-fab
 export const llmProvider = () => (process.env.LLM_PROVIDER?.trim() || "anthropic") as "anthropic" | "gemini";
 export const llmModel = () =>
   llmProvider() === "gemini"
-    ? process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest"
+    ? geminiModel()
     : process.env.ANTHROPIC_MODEL?.trim() || "claude-opus-5-5";
 export const llmConfigured = () => !!(llmProvider() === "gemini" ? process.env.GEMINI_API_KEY : process.env.ANTHROPIC_API_KEY);
 
@@ -31,21 +32,25 @@ function getClient() {
 
 type GenOpts<T extends z.ZodType> = { system: string; prompt: string; schema: T; effort?: "low" | "medium" | "high" };
 
-/** Gemini REST generateContent with a JSON schema; output re-validated with Zod. */
-async function generateGemini<T extends z.ZodType>(opts: GenOpts<T>): Promise<{ data: z.infer<T>; model: string }> {
+export const geminiModel = () => process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest";
+
+type Fetch = typeof fetch;
+interface GeminiBody {
+  error?: { message?: string };
+  candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] }; groundingMetadata?: { groundingChunks?: GroundingChunk[]; webSearchQueries?: string[] } }[];
+  promptFeedback?: { blockReason?: string };
+}
+
+/** One Gemini generateContent request: 3 min limit, 503 retried twice, every failure mapped to an AppError. */
+async function geminiCall(payload: object, fetchImpl: Fetch = fetch) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AppError("AI provider not configured: set GEMINI_API_KEY in .env and restart the server.", "LLM_NOT_CONFIGURED", 503);
-  const model = llmModel();
-  const { $schema: _drop, ...schema } = zodToJsonSchema(opts.schema) as Record<string, unknown>;
+  const model = geminiModel();
   const call = () =>
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key }, // header, never the URL
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: opts.system }] },
-        contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, maxOutputTokens: 16000 },
-      }),
+      body: JSON.stringify(payload),
       // a strategy normally takes ~1.5 min; without a limit a stalled call hangs 5 min, then fails as a bare 500
       signal: AbortSignal.timeout(180_000),
     }).catch((e: unknown) => {
@@ -62,11 +67,7 @@ async function generateGemini<T extends z.ZodType>(opts: GenOpts<T>): Promise<{ 
     await new Promise((r) => setTimeout(r, 2000 * i));
     res = await call();
   }
-  const body = (await res.json().catch(() => ({}))) as {
-    error?: { message?: string };
-    candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
-    promptFeedback?: { blockReason?: string };
-  };
+  const body = (await res.json().catch(() => ({}))) as GeminiBody;
   if (res.status === 429) throw new AppError("AI provider rate limit hit; retry shortly", "LLM_RATE_LIMIT", 429);
   if (res.status === 401 || res.status === 403) throw new AppError("GEMINI_API_KEY was rejected", "LLM_AUTH", 503);
   if (!res.ok) throw new AppError(`AI provider error ${res.status}: ${body.error?.message ?? res.statusText}`, "LLM_ERROR", 502);
@@ -74,13 +75,45 @@ async function generateGemini<T extends z.ZodType>(opts: GenOpts<T>): Promise<{ 
   const cand = body.candidates?.[0];
   if (cand?.finishReason === "MAX_TOKENS") throw new AppError("AI output was cut off (max tokens)", "LLM_TRUNCATED", 502);
   if (cand?.finishReason === "SAFETY") throw new AppError("The AI model declined this request", "LLM_REFUSAL", 422);
-  const text = cand?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  return {
+    text: cand?.content?.parts?.map((p) => p.text ?? "").join("") ?? "",
+    chunks: cand?.groundingMetadata?.groundingChunks ?? [],
+    queries: cand?.groundingMetadata?.webSearchQueries ?? [],
+    model,
+  };
+}
+
+/** Gemini REST generateContent with a JSON schema; output re-validated with Zod. */
+async function generateGemini<T extends z.ZodType>(opts: GenOpts<T>): Promise<{ data: z.infer<T>; model: string }> {
+  const { $schema: _drop, ...schema } = zodToJsonSchema(opts.schema) as Record<string, unknown>;
+  const r = await geminiCall({
+    systemInstruction: { parts: [{ text: opts.system }] },
+    contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, maxOutputTokens: 16000 },
+  });
   try {
-    return { data: opts.schema.parse(JSON.parse(text)), model };
+    return { data: opts.schema.parse(JSON.parse(r.text)), model: r.model };
   } catch {
     throw new AppError("AI output did not match the expected format", "LLM_INVALID_OUTPUT", 502);
   }
 }
+
+/**
+ * Gemini with Google Search grounding. Always Gemini (needs GEMINI_API_KEY), whatever LLM_PROVIDER says.
+ * Returns free text (JSON mode is not combined with the search tool) plus the web sources Google actually retrieved.
+ */
+export async function generateGrounded(opts: { system: string; prompt: string; fetchImpl?: Fetch }) {
+  return geminiCall(
+    {
+      systemInstruction: { parts: [{ text: opts.system }] },
+      contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
+      tools: [{ google_search: {} }],
+      generationConfig: { maxOutputTokens: 16000 },
+    },
+    opts.fetchImpl,
+  );
+}
+export const groundingConfigured = () => !!process.env.GEMINI_API_KEY;
 
 /** One structured-output call. Returns schema-validated data or throws an AppError. */
 export async function generateStructured<T extends z.ZodType>(opts: GenOpts<T>): Promise<{ data: z.infer<T>; model: string }> {

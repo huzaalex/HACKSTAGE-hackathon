@@ -100,6 +100,27 @@ Fallback creator set, used when no `YOUTUBE_API_KEY` is configured or no live da
 | country_evidence | `API_COUNTRY` \| `LANGUAGE_INFERRED` \| `SEARCH_REGION_INFERRED` | How the market link is known |
 | data_status | status | `SIMULATED` |
 
+## TikTok / Instagram creators: AI_ESTIMATED (not a file)
+
+Found per market by Gemini with Google Search grounding (`POST /api/creators/social`) and stored in the `Creator` table
+with `platform` = `tiktok` or `instagram` and `status` = `AI_ESTIMATED`. Never `VERIFIED_API`: no official TikTok or
+Instagram API is used, and nothing is scraped.
+
+| Field | Type | Description |
+|---|---|---|
+| platform | `tiktok` \| `instagram` | Platform of the account |
+| externalId | text | `<platform>:<handle>` |
+| handle | text | `@handle`, checked against the platform's handle rules and placeholder patterns |
+| followerEstimate | int or null | Approximate followers stated by the source, rounded to 2 significant figures. Null when the source gives none |
+| niche | text | What the creator posts, per the source |
+| fitReason | text | Model-written reason for the fit with the festival and market. Not used in the score |
+| sourceUrl | URL | Web page the estimate came from. It must be on a site Google Search returned for that request, or the creator is removed |
+| confidence | `low` \| `medium` \| `high` | Model's confidence in the source; multiplies the score by 0.5 / 0.75 / 0.9 |
+| countryEvidence | `AI_INFERRED` | The market link is always inferred |
+
+Limitations: web search can be out of date, follower counts are rough, and an account can change or disappear. Check
+every profile before contacting it.
+
 ## Replacing demo data with real data
 
 1. Export real charts in the same columns, with `data_status` set to `USER_PROVIDED` (or `VERIFIED_API` if pulled from an API).

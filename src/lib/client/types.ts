@@ -20,6 +20,7 @@ import type {
 } from "@/lib/services/simulation";
 import type { countryIntelligence } from "@/lib/services/intelligence";
 import type { discoverCreators, listCreators } from "@/lib/services/creators";
+import type { discoverSocialCreators } from "@/lib/services/socialCreators";
 import type { generateOutreach, listOutreach, OutreachVariant } from "@/lib/services/outreach";
 import type { generateStrategy } from "@/lib/services/strategist";
 import type { listArtists } from "@/lib/services/music";
@@ -75,6 +76,7 @@ export type Sources = {
   sources: DataSource[];
   integrations: {
     youtube: { configured: boolean };
+    social: { configured: boolean };
     llm: { provider: "anthropic" | "gemini"; configured: boolean; model: string | null };
   };
 };
@@ -93,6 +95,9 @@ export type Creator = Omit<CreatorRaw, "verified" | "calculated"> & {
 type DiscoveryRaw = Result<typeof discoverCreators>;
 export type Discovery = Omit<DiscoveryRaw, "creators"> & { creators: Creator[] };
 export type DiscoveryMode = DiscoveryRaw["mode"];
+type SocialRaw = Result<typeof discoverSocialCreators>;
+export type SocialDiscovery = Omit<SocialRaw, "creators"> & { creators: Creator[] };
+export type SocialMode = SocialRaw["mode"];
 
 // ---- outreach ----
 export type OutreachResult = Result<typeof generateOutreach>;

@@ -20,11 +20,6 @@ type Props = {
   mark?: { paths: string[]; cut?: string; cutWidth?: number };
   /** The colour of the letter outlines. */
   outline?: string;
-  /** Show the glass in full everywhere, not only inside the letters (for trails across a whole surface). */
-  fill?: boolean;
-  /** Drives the brush instead of the pointer and the opening sweep: called every frame, returns where the brush is
-   *  (CSS pixels from the host's corner) or null while it is lifted. */
-  brush?: () => { x: number; y: number } | null;
   className?: string;
 };
 
@@ -97,7 +92,7 @@ void main() {
 const DISPLAY = `${head}
 uniform sampler2D uPaint, uMask, uLow;
 uniform vec2 uPaintTexel, uMaskTexel;
-uniform float uDisp, uSeed, uTime, spill, still, uFill;
+uniform float uDisp, uSeed, uTime, spill, still;
 uniform vec3 outline, c0, c1, c2, c3;
 // A chrome ramp: black, into the deep colour, up to the light one, and a white highlight at the top.
 vec3 ramp(vec3 deep, vec3 light, float x) {
@@ -135,7 +130,7 @@ float edgeAt(vec2 p) {
   return smoothstep(0.15, 0.8, length(vec2(ex, ey)));
 }
 void main() {
-  float inside = max(texture(uMask, vUv).r, uFill);
+  float inside = texture(uMask, vUv).r;
   float ex = texture(uMask, vUv + vec2(uMaskTexel.x, 0.0)).r - texture(uMask, vUv - vec2(uMaskTexel.x, 0.0)).r;
   float ey = texture(uMask, vUv + vec2(0.0, uMaskTexel.y)).r - texture(uMask, vUv - vec2(0.0, uMaskTexel.y)).r;
   float edge = smoothstep(0.2, 0.8, length(vec2(ex, ey)));
@@ -234,12 +229,12 @@ const hex = (h: string) => {
  * catches a highlight. It shows in full only inside the letters, so it reveals the word where it passes, then thins
  * out and leaves the outline again.
  */
-export function FluidType({ lines, colors = ["#0a45ff", "#22d3ee", "#e8321f", "#ff8a1f"], spill = 0.16, linger = 1, swirl = 1, aberration = 50, mark, outline = "rgba(255,255,255,0.2)", fill = false, brush, className = "" }: Props) {
+export function FluidType({ lines, colors = ["#0a45ff", "#22d3ee", "#e8321f", "#ff8a1f"], spill = 0.16, linger = 1, swirl = 1, aberration = 50, mark, outline = "rgba(255,255,255,0.2)", className = "" }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const settings = useRef({ colors, spill, linger, swirl, aberration, outline, fill, brush });
+  const settings = useRef({ colors, spill, linger, swirl, aberration, outline });
   useEffect(() => {
-    settings.current = { colors, spill, linger, swirl, aberration, outline, fill, brush };
+    settings.current = { colors, spill, linger, swirl, aberration, outline };
   });
   // Integration fix: the pasted source had these "\n" escapes turned into real line breaks (an unterminated string).
   const text = lines.join("\n");
@@ -526,7 +521,7 @@ export function FluidType({ lines, colors = ["#0a45ff", "#22d3ee", "#e8321f", "#
     };
 
     const show = () => {
-      const { spill, outline, colors, aberration, fill } = settings.current;
+      const { spill, outline, colors, aberration } = settings.current;
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -545,7 +540,6 @@ export function FluidType({ lines, colors = ["#0a45ff", "#22d3ee", "#e8321f", "#
       gl.uniform1i(u.uMask, 1);
       gl.uniform2f(u.uMaskTexel, 1 / el.width, 1 / el.height);
       gl.uniform1f(u.spill, spill);
-      gl.uniform1f(u.uFill, fill ? 1 : 0);
       // Aberration 50 is the original's dispersion of 0.1.
       gl.uniform1f(u.uDisp, (aberration / 100) * 0.2);
       gl.uniform1f(u.uSeed, still ? 0 : Math.random() * 100);
@@ -577,23 +571,8 @@ export function FluidType({ lines, colors = ["#0a45ff", "#22d3ee", "#e8321f", "#
       const dt = Math.min(1 / 20, Math.max(1 / 240, (now - then) / 1000));
       then = now;
       if (!still) {
-        const driven = settings.current.brush;
-        if (driven) {
-          // A scripted brush replaces the pointer: lifting it ends the stroke, so the next one doesn't join it.
-          const p = driven();
-          if (p) {
-            mouse.x = p.x;
-            mouse.y = p.y;
-            if (!seen) {
-              prevMouse.x = mouse.x;
-              prevMouse.y = mouse.y;
-              seen = true;
-              fresh = true;
-            }
-            busyUntil = now + 3000;
-          } else seen = false;
-        } else if (intro >= 0 && !pointing) {
-          // The opening sweep: a loose figure across the words, so the effect shows before anyone touches it.
+        // The opening sweep: a loose figure across the words, so the effect shows before anyone touches it.
+        if (intro >= 0 && !pointing) {
           const t = (now - intro) / 2600;
           if (t <= 1) {
             mouse.x = W * (0.14 + 0.72 * t);
@@ -688,7 +667,7 @@ export function FluidType({ lines, colors = ["#0a45ff", "#22d3ee", "#e8321f", "#
   return (
     <div ref={host} className={`relative h-full w-full touch-pan-y ${className}`}>
       <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-      {lines.length > 0 && <h2 className="sr-only">{lines.join(" ")}</h2>}
+      <h2 className="sr-only">{lines.join(" ")}</h2>
     </div>
   );
 }
