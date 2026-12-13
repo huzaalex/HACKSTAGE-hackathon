@@ -1,22 +1,43 @@
 # Stream Snipe
 
-**Campaign intelligence for bringing foreign visitors to Beach, Please! festival.**
-Built for Nibiru at HACKSTAGE.
+**Where should the next euro go?** Campaign intelligence that brings foreign visitors to the *Beach, Please!*
+festival. Built for **Nibiru** at **HACKSTAGE**.
 
-Stream Snipe answers one question every week of the campaign: *where should the next euro of marketing go to bring
-the most foreign visitors to the festival by 5 September 2027?* It ranks 14 European markets and recommends a weekly
-budget split. Then it simulates the week, learns from the results and does it again. Every number says where it comes
-from.
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
+![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Prisma + SQLite](https://img.shields.io/badge/Prisma-SQLite-2d3748?logo=prisma)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-76%20passing-00c853?logo=vitest&logoColor=white)
+
+![Stream Snipe landing page](docs/images/hero.jpg)
+
+Every week until the festival on **5 September 2027**, Stream Snipe:
+
+1. ranks **14 European markets**;
+2. recommends how to split the weekly budget between them;
+3. simulates what the money brings in;
+4. learns from the result and does it again.
+
+Real YouTube creators, music-chart signals and an AI strategist turn each market into a plan the team can act on.
+Every number on screen says where it comes from.
+
+The app runs without any API keys. Clone it, run two commands, and the full demo works.
 
 ---
 
 ## Contents
 
-- [What it does](#what-it-does)
+- [Highlights](#highlights)
+- [Screenshots](#screenshots)
+- [A two-minute demo](#a-two-minute-demo)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
+- [Architecture](#architecture)
 - [How the engine works](#how-the-engine-works)
 - [Data honesty](#data-honesty)
+- [The intro](#the-intro)
+- [Testing and quality](#testing-and-quality)
 - [Project layout](#project-layout)
 - [API](#api)
 - [Scripts](#scripts)
@@ -25,30 +46,57 @@ from.
 
 ---
 
-## What it does
+## Highlights
 
-| Area | What you get |
+- **Explainable.** Each rank change is split into two parts: the weights moved, or the market performed. Each
+  budget line says why it got its share.
+- **Strategy first, evidence later.** The ranking starts 80% strategic and ends 80% results-driven, so early
+  estimates give way to what the campaign actually delivers.
+- **Honest data.** Every value carries one of five provenance labels, from `VERIFIED_API` to `SIMULATED`. Demo data
+  is never passed off as fact, and the demo artists have invented names.
+- **Replayable.** The simulation is seeded. A reset replays exactly the same weeks, so a demo always tells the same
+  story.
+- **Real creators.** The YouTube Data API finds real YouTube channels per market. Gemini with Google Search
+  estimates TikTok and Instagram creators. Each creator is scored for audience, genre and festival fit, with a
+  localized outreach draft.
+- **One target, everywhere.** The foreign visitors target is stored in one place. It drives the progress bar, the
+  pace chart, the week summary and the AI briefs.
+
+---
+
+## Screenshots
+
+| Campaign overview | Market ranking |
 |---|---|
-| **Market ranking** | 14 markets ranked by a blend of strategic fit and real campaign performance. Each rank change says *why* it moved: the weights shifted or the market performed. |
-| **Budget allocation** | A recommended weekly split across markets, with a minimum and maximum share per market. Accept it, or edit it by hand with live validation. |
-| **Campaign simulator** | Advance the campaign week by week. The simulation is seeded: a reset replays the same weeks exactly, so a demo always tells the same story. |
-| **Foreign visitors target** | Editable target (10,000–500,000, default 150,000). It is stored in one place and drives the progress bar, the pace chart, the week summary and the AI briefs. |
-| **Music intelligence** | Five metrics per market from a full year of weekly charts: artist dominance, local vs international, cross-country popularity, market diversity and *Beach, Please!* lineup affinity. |
-| **Creator discovery** | YouTube, TikTok and Instagram creators per market in one list, filterable by platform and scored for audience, genre and festival fit. YouTube comes live from the YouTube API (or clearly labelled simulated creators without a key). TikTok and Instagram are AI estimates found by Gemini with Google Search. |
-| **AI strategist and outreach** | A per-market campaign strategy and a localized outreach message for each creator, written by Gemini or Claude. |
-| **Analytics** | Bump chart of ranks over time, pace towards the target, weekly spend and results, spend per market and spend vs tourist share. |
+| ![Campaign overview: visitors so far against the target, budget and weekly budget](docs/images/overview.jpg) | ![Market ranking: 14 markets with strategic and performance scores](docs/images/ranking.jpg) |
+| **Campaign simulator** | **Analytics** |
+| ![Campaign simulator: advance week by week and read the week summary](docs/images/simulator.jpg) | ![Analytics: bump chart of ranks over time](docs/images/analytics.jpg) |
 
-The landing page opens with a five-second cinematic intro. A liquid-glass sniper scope searches the dark screen,
-locks on to the *Stream Snipe* title and "fires": an abstract flash of light and a shockwave. Then the light floods
-out to the page. The title is a WebGL2 liquid-glass simulation that follows the cursor. You can skip the intro with
-the button or with **Esc**. The intro does not play if your system asks for reduced motion, or if the tab opens in
-the background.
+---
+
+## A two-minute demo
+
+1. Run `npm run dev` and open http://localhost:3000. Watch the intro, or press **Esc**.
+2. **Overview.** Foreign visitors so far against the target, the remaining budget and this week's budget. Each
+   figure has a label that says where it comes from.
+3. **Market ranking.** Click any market to open its intelligence file. It has five tabs: **Overview**, **Music**,
+   **Budget**, **Creators & outreach** and **AI strategy**.
+4. **Campaign simulator.** Click **Confirm recommendation**, then **Advance to next week**, or press **Play** to run
+   several weeks. The ranking, budgets and week summary update after every week.
+5. **Analytics.** The bump chart shows how markets climb and fall. The pace chart shows whether the campaign is on
+   track for the target.
+6. **Reset.** Same seed, same campaign: the replay is identical.
+7. With API keys (optional): in a market's **Creators & outreach** tab, click **Generate outreach message**. In
+   **AI strategy**, click **Generate country strategy**.
+
+Change the target, the total budget or the dates in **Campaign setup** (in the simulator). Change the weights in
+**Settings**. Every view follows.
 
 ---
 
 ## Quick start
 
-You need **Node.js 22 or newer**.
+You need **Node.js 20.9 or newer** (22 LTS recommended).
 
 ```bash
 git clone https://github.com/huzaalex/HACKSTAGE-hackathon.git
@@ -70,15 +118,14 @@ npm run setup               # creates prisma/dev.db and loads the demo data
 npm run dev                 # http://localhost:3000
 ```
 
-The app works without any API keys. Without keys, creators are simulated and the AI features say they are not
-configured. See [Configuration](#configuration) to turn them on.
+Without keys, creators are simulated and the AI features say they are not configured. See
+[Configuration](#configuration) to turn them on.
 
-**On macOS** you can double-click `Deschide Stream Snipe.command`. It installs the dependencies on the first run,
-starts the app and opens the browser.
-
-**After you pull new changes,** run `npx prisma generate` and `npm run setup` if `prisma/schema.prisma` changed.
-
-**To start over,** run `npm run db:reset`. It deletes `prisma/dev.db` and seeds it again.
+- **On macOS** you can double-click `Deschide Stream Snipe.command`. It installs the dependencies on the first run,
+  starts the app and opens the browser.
+- **After you pull new changes,** run `npx prisma generate`. If `prisma/schema.prisma` changed, also run
+  `npm run setup`.
+- **To start over,** run `npm run db:reset`. It deletes `prisma/dev.db` and seeds it again.
 
 ---
 
@@ -92,25 +139,55 @@ All keys go in `.env`. They are used only on the server and never reach the brow
 | `YOUTUBE_API_KEY` | empty | YouTube Data API v3 key for live creator discovery. Empty means simulated creators |
 | `YOUTUBE_CACHE_TTL_HOURS` | `24` | How long YouTube results stay cached before they are fetched again |
 | `LLM_PROVIDER` | `gemini` | `gemini` or `anthropic`. Used by the strategist and outreach |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | empty / `gemini-flash-latest` | Gemini credentials and model. Also used for TikTok/Instagram discovery, whatever `LLM_PROVIDER` is |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | empty / `gemini-flash-latest` | Gemini credentials and model. Also used for TikTok and Instagram discovery, whatever `LLM_PROVIDER` is |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | empty / `claude-opus-5-5` | Claude credentials and model |
 
 Without a key for the chosen provider, the strategist returns `503` and outreach falls back to an English template.
 
-Check your keys with one real call to each AI feature:
+To check your keys, make one real call to each AI feature:
 
 ```bash
 npx tsx --env-file=.env scripts/llm-smoke.ts PL
 ```
 
-> **Never commit `.env` or real keys.** `.env` is in `.gitignore`. Keep `.env.example` with empty values only.
+> **Never commit `.env` or real keys.** `.env` is in `.gitignore`. Keep only empty values in `.env.example`.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Browser<br/>React 19 dashboard"] -->|JSON| API["Route handlers<br/>src/app/api"]
+  API --> SVC["Services<br/>src/lib/services"]
+  SVC --> ENG["Pure engine<br/>src/lib/domain"]
+  SVC --> DB[("SQLite<br/>via Prisma")]
+  SVC --> YT["YouTube Data API v3"]
+  SVC --> AI["Gemini or Claude"]
+```
+
+- **Route handlers** are thin. They validate the input with Zod and return `{ ok, data }` or `{ ok, error }`.
+- **Services** load from the database, call the engine and save the results. YouTube and web-search results are
+  cached in the database. AI calls have a timeout and return a clear error when they fail.
+- **The engine** is pure TypeScript with no database access and no network. Every formula is unit tested.
+
+The weekly loop:
+
+```mermaid
+flowchart LR
+  R["Rank the markets"] --> B["Recommend a budget split"]
+  B --> C["Confirm it or edit it"]
+  C --> S["Simulate the week"]
+  S --> P["Results update the performance score"]
+  P --> R
+```
 
 ---
 
 ## How the engine works
 
-All the logic lives in `src/lib/domain/`. It is pure TypeScript with no database access, so every formula is unit
-tested. Every parameter below is a campaign setting that you can change in **Settings**.
+All the logic lives in `src/lib/domain/`. Every parameter below is a campaign setting that you can change in
+**Settings**.
 
 ### 1. Strategic score
 
@@ -142,7 +219,7 @@ weight = (score / 100)^α × (median CPA / CPA)^β
 - **β = 0.5** rewards cheap markets, but it does not send the whole budget to the lowest CPA.
 - A water-filling step keeps every market between **3%** and **25%** of the weekly budget.
 
-The weekly budget is the remaining budget spread evenly over the remaining days, so a change to the total budget
+The weekly budget is the remaining budget spread evenly over the remaining days. A change to the total budget
 updates the next weeks at once.
 
 ### 5. Simulation
@@ -159,15 +236,20 @@ number generator, so the same seed always produces the same campaign.
 ### 6. Creator discovery
 
 - **YouTube** (`VERIFIED_API`): live search per market, cached for `YOUTUBE_CACHE_TTL_HOURS`.
-  `overall = 0.30·audience + 0.25·genre + 0.20·festival + 0.25·engagement`, × 0.8 for low-confidence channels
-  (market only inferred from a regional search). Channels below 1,000 subscribers **and** 500 average recent views
-  are not listed (`MIN_SUBSCRIBERS`, `MIN_AVG_VIEWS` in `src/lib/domain/creator-score.ts`). Hidden subscriber counts show as hidden.
-- **TikTok and Instagram** (`AI_ESTIMATED`): Gemini searches the web with Google Search grounding and returns
-  handle, approximate followers, niche and why the creator fits. A creator is kept only if its source URL is on a
-  site Google actually returned and its handle looks real; the rest are removed and counted.
-  `overall = (0.40·audience + 0.35·genre + 0.25·festival) × 0.9 / 0.75 / 0.5` for high / medium / low confidence,
-  so an uncertain estimate cannot lead the list. Cached with the same TTL; **Refresh** updates both sources.
-- Outreach drafts follow the platform: an email-style message for YouTube, a short direct message for TikTok and Instagram.
+  - Score: `overall = 0.30·audience + 0.25·genre + 0.20·festival + 0.25·engagement`.
+  - Channels whose market is only inferred from a regional search are multiplied by 0.8.
+  - A channel is listed only if it has at least 1,000 subscribers **or** at least 500 average recent views
+    (`MIN_SUBSCRIBERS` and `MIN_AVG_VIEWS` in `src/lib/domain/creator-score.ts`).
+  - Hidden subscriber counts are shown as hidden.
+- **TikTok and Instagram** (`AI_ESTIMATED`): Gemini searches the web with Google Search grounding. It returns the
+  handle, approximate followers, niche and why the creator fits.
+  - A creator is kept only if its handle looks real and its source URL is on a site Google actually returned. The
+    others are removed and counted.
+  - Score: `overall = (0.40·audience + 0.35·genre + 0.25·festival) × confidence`. The confidence factor is 0.9 (high),
+    0.75 (medium) or 0.5 (low), so an uncertain estimate cannot lead the list.
+  - Cached with the same TTL. **Refresh** updates both sources.
+- **Outreach drafts** follow the platform: an email-style message for YouTube, a short direct message for TikTok and
+  Instagram.
 
 ### 7. Music metrics
 
@@ -196,15 +278,59 @@ Every value in the API and the UI carries a provenance label:
 | `AI_ESTIMATED` | Estimated, not measured. The initial strategic scores are AI estimates; once you edit one, it becomes `USER_PROVIDED`. TikTok and Instagram creators are always AI estimates |
 | `SIMULATED` | Demo data. Never presented as fact |
 
-Artists, charts, simulated creators and weekly results are `SIMULATED`. **The artist names are invented, so no real
-person gets made-up statistics.** The tourist share (35%) and the revenue per visitor (€150) are editable
-assumptions, not facts. The full data dictionary is in [`data/DATA_DICTIONARY.md`](data/DATA_DICTIONARY.md).
+- **Simulated data.** Artists, charts, simulated creators and weekly results are `SIMULATED`. **The artist names
+  are invented, so no real person gets made-up statistics.**
+- **Assumptions.** The tourist share (35%) and the revenue per visitor (€150) are editable assumptions, not facts.
+- **Data dictionary.** The full list is in [`data/DATA_DICTIONARY.md`](data/DATA_DICTIONARY.md).
 
-**TikTok and Instagram creators are estimates from web search, not verified data.** There is no official TikTok or
-Instagram API in the project, and nothing is scraped. Follower counts are rounded to two significant figures and
-shown as approximate (`~120K`); the audience match always says *inferred*. Search grounding needs a Gemini key whose
-Google AI Studio project allows it (free keys usually need billing enabled); without it the panel shows YouTube
-creators and explains why TikTok and Instagram are missing.
+**TikTok and Instagram creators are estimates from web search, not verified data.**
+
+- **Source.** There is no official TikTok or Instagram API in the project, and nothing is scraped.
+- **Display.** Follower counts are rounded to two significant figures and shown as approximate (`~120K`). The
+  audience match always says *inferred*.
+- **Key requirement.** Search grounding needs a Gemini key whose Google AI Studio project allows it; free keys
+  usually need billing enabled.
+- **Without it.** The panel shows the YouTube creators and explains why TikTok and Instagram are missing.
+
+---
+
+## The intro
+
+| Search and lock | The shot |
+|---|---|
+| ![The scope locked on the title](docs/images/intro-lock.jpg) | ![The flash and the shockwave](docs/images/intro-shot.jpg) |
+
+The landing page opens with a five-second intro:
+
+1. A liquid-glass sniper scope searches the dark screen.
+2. It locks on to the *Stream Snipe* title.
+3. It "fires": an abstract flash of light and a shockwave, with no weapon imagery.
+4. The light floods out to the page.
+
+The page under it is never redrawn, so the page after the intro is exactly the page without it. The title is a
+WebGL2 liquid-glass simulation that follows the cursor.
+
+Skip the intro with the button or with **Esc**. It does not play if your system asks for reduced motion, or if the
+tab opens in the background. Timings, scope size and flash strength are CSS variables, documented in
+[`src/components/hero/README.md`](src/components/hero/README.md).
+
+---
+
+## Testing and quality
+
+```bash
+npm test             # 76 tests, on a throwaway prisma/test.db
+npm run typecheck    # TypeScript strict mode
+```
+
+| Suite | Covers |
+|---|---|
+| `engine.test.ts` | Strategic scoring, calendar, budget pacing, ranking, ties and rank-change attribution, allocation bounds, seeded simulation |
+| `integration.test.ts` | The services on a real SQLite database: campaign setup, weekly simulation, reset replay, music intelligence, YouTube discovery and its cache |
+| `music-creators.test.ts` | Artist CSV parsing, momentum and festival fit, creator scoring, market metrics |
+| `social-creators.test.ts` | TikTok and Instagram parsing, validation and caching, with Gemini mocked |
+
+No test calls a real external API. Inputs are validated with Zod at every API boundary.
 
 ---
 
@@ -212,22 +338,22 @@ creators and explains why TikTok and Instagram are missing.
 
 ```
 data/                   countries.csv (brief CPAs), SIMULATED artists, charts and creators, DATA_DICTIONARY.md
-docs/API.md             endpoint contracts
+docs/                   API.md (endpoint contracts) and the README screenshots
 prisma/                 schema.prisma, seed.ts, dev.db (demo database)
 python/                 optional scripts that build chart data from Spotify chart downloads
 scripts/                demo data generator, LLM smoke test, test runner
 src/app/                Next.js app router: page, layout, global styles
 src/app/api/**          thin route handlers: Zod in, { ok, data } out
 src/components/
-  hero/                 landing hero and cinematic intro (replaceable; see hero/README.md)
+  hero/                 landing hero and the intro (replaceable; see hero/README.md)
   app/                  navbar, ticker, app shell
   overview/ ranking/ simulator/ analytics/ settings/ country/
                         dashboard sections and the per-market panel
   ui/                   liquid-glass type (WebGL2) and liquid-glass button
 src/lib/domain/         pure engine: scoring, ranking, allocation, budget, calendar, outcomes, simulation,
-                        market metrics, creator score, seeded RNG
-src/lib/services/       database orchestration: campaign, countries, simulation, music, creators (YouTube),
-                        LLM, strategist, outreach
+                        market metrics, creator score, social creators, seeded RNG
+src/lib/services/       database orchestration: campaign, countries, simulation, music, creators (YouTube,
+                        TikTok, Instagram), LLM, strategist, outreach
 src/lib/client/         browser store, API client, formatting
 tests/                  Vitest: engine unit tests and database integration tests
 ```
@@ -239,15 +365,15 @@ WebGL2. AI through the Gemini API or the Anthropic SDK.
 
 ## API
 
-Every route returns `{ ok: true, data }` or `{ ok: false, error: { code, message, details } }`. The full contracts are in
-[`docs/API.md`](docs/API.md).
+Every route returns `{ ok: true, data }` or `{ ok: false, error: { code, message, details } }`. The full contracts
+are in [`docs/API.md`](docs/API.md).
 
-Try a full campaign loop from the terminal:
+Run a full campaign loop from the terminal:
 
 ```bash
 curl localhost:3000/api/campaign                                    # weeks to 5 Sep 2027, weekly budget
 curl -X PATCH localhost:3000/api/campaign -H "content-type: application/json" \
-     -d '{"totalBudget": 2000000}'                                  # weekly budget follows
+     -d '{"totalBudget": 2000000}'                                  # the weekly budget follows
 curl -X POST localhost:3000/api/allocations/recommend               # recommended split
 curl -X POST localhost:3000/api/allocations/confirm -H "content-type: application/json" \
      -d '{"source":"RECOMMENDED"}'
@@ -278,6 +404,7 @@ curl -X POST localhost:3000/api/simulation/reset                    # same seed,
 | `EPERM` on `prisma db push` or `prisma generate` (Windows) | The running dev server locks the Prisma engine. Stop `npm run dev`, run the command, then start the server again. |
 | A market panel shows `HTTP 500` | Restart `npm run dev`. On Windows a crashed dev worker can fail until the restart. |
 | Prisma error about a missing column (for example `touristTarget`) | Your database is older than the schema. Run `npm run setup`. |
+| TikTok and Instagram creators are missing | Your Gemini key cannot use Google Search grounding. The panel explains why; YouTube creators still work. |
 | The intro does not play | Your system has *reduce motion* turned on, or the tab opened in the background. This is on purpose. |
 | No liquid effect on the title | WebGL2 is not available. The title falls back to outlined text. |
 
@@ -285,7 +412,8 @@ curl -X POST localhost:3000/api/simulation/reset                    # same seed,
 
 ## Credits
 
-- Liquid-glass type and liquid-glass button adapted from [21st.dev](https://21st.dev) components.
-- Hero photo: green duotone of an [Unsplash photo](https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3)
+- **Components.** The liquid-glass type and the liquid-glass button are adapted from [21st.dev](https://21st.dev)
+  components.
+- **Hero photo.** A green duotone of an [Unsplash photo](https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3)
   (Unsplash License).
-- Built by the SMAR team for HACKSTAGE, for Nibiru and *Beach, Please!*.
+- **Team.** Built by the SMAR team for HACKSTAGE, for Nibiru and *Beach, Please!*.
